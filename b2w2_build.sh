@@ -316,7 +316,14 @@ step_cia() {
     return 1
   }
   # The port's RSF already requests 804 MHz, L2, and core 2. No ROM is packed into the CIA; data stays on the SD card.
-  "$makerom" -f cia -o "$OUTCIA" -elf "$OUTELF" -rsf "$ROOT/n3ds/cia/$RSF" \
+  local build_number
+  build_number=$(awk '$1 == "#define" && $2 == "PBW2_BUILD_NUMBER" { print $3 }' "$ROOT/n3ds/build_number.h")
+  if ! [[ "$build_number" =~ ^[1-9][0-9]{0,4}$ ]] || (( build_number > 65535 )); then
+    die "missing or invalid game build number"
+    hint "Update your Black 2 / White 2 project and try again."
+    return 1
+  fi
+  "$makerom" -f cia -ver "$build_number" -o "$OUTCIA" -elf "$OUTELF" -rsf "$ROOT/n3ds/cia/$RSF" \
     -icon "$art/icon.smdh" -banner "$art/banner.bnr" -target t -exefslogo || {
     die "making the .cia failed (error above)"
     hint "The HOME Menu (.cia) version failed. The .3dsx still works. Uncheck the HOME Menu installer, or press 'Copy details for help'."
@@ -325,7 +332,7 @@ step_cia() {
   }
   [ -f "$OUTCIA" ] || { die "no .cia produced"; return 1; }
   CIA_BUILT=1
-  ok "built $(stat -c %s "$OUTCIA") bytes ${TARGET}.cia  (title $TITLE_ID, New 3DS 804 MHz / L2 / core 2)"
+  ok "built $(stat -c %s "$OUTCIA") bytes ${TARGET}.cia  (title $TITLE_ID, FBI version $build_number, New 3DS 804 MHz / L2 / core 2)"
 }
 
 # ------------------------------------------------------------------------------------------------ export
