@@ -39,6 +39,7 @@ The **Build** button also checks for updates to the game projects. Use **Advance
 - **Compiler runs out of memory.** Check **Use less memory (slower)** under **Build options**, then press Build again.
 - **Build tools fail to install.** Open **Troubleshooting → Check setup** or choose **Repair tools**. The builder downloads its verified devkitPro tools automatically.
 - **Windows can’t start WSL.** Follow the builder’s one-time setup prompts. If it still reports that virtualization is off, enable Intel VT-x or AMD SVM in your PC’s BIOS or UEFI and restart.
+- **Setup says `Cannot open: Function not implemented`.** Ubuntu is running as old WSL 1. Open PowerShell and run `wsl --update`, then `wsl --set-version Ubuntu 2` (run Windows Update first if that fails), then press Build again.
 - **The game file is rejected.** Read the message beneath the file. Use a clean US dump of the selected game, and make sure Platinum is untrimmed Rev 1.
 - **The SD card is missing or write-protected.** Reinsert it and check the lock switch. You can clear the SD card field and save the build to your PC.
 - **The builder offers Reset build cache.** Use it if the build keeps failing at the same step. It clears temporary build files, so the next build takes longer.
