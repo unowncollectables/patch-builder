@@ -90,7 +90,11 @@ setup_build_tools() {
   else
     install_devkitpro || {
       die "Could not install the devkitPro 3DS tools (see the output above)."
-      hint "Check your internet connection and free disk space, then retry setup."
+      if ! grep -qi 'microsoft-standard\|WSL2' /proc/version 2>/dev/null && grep -qi microsoft /proc/version 2>/dev/null; then
+        hint "Ubuntu is running as old WSL 1, which cannot unpack the tools. Open PowerShell and run:  wsl --set-version Ubuntu 2   (or: wsl --update  then  wsl --set-default-version 2), then press the button again. If that fails, update Windows 10/11 first."
+      else
+        hint "Check your internet connection and free disk space, then retry setup."
+      fi
       return 1
     }
   fi
