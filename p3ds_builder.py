@@ -10,7 +10,7 @@ Package as an .exe with build_exe.bat (PyInstaller). Standard library only.
 """
 import hashlib, json, os, re, string, subprocess, sys, threading, queue, time, urllib.request, webbrowser
 
-VERSION = "1.5.3"   # bump before tagging a release; compared with the newest GitHub release
+VERSION = "1.6.0"   # bump before tagging a release; compared with the newest GitHub release
 RELEASES_API = "https://api.github.com/repos/unowncollectables/patch-builder/releases/latest"
 RELEASES_PAGE = "https://github.com/unowncollectables/patch-builder/releases/latest"
 
@@ -1060,8 +1060,8 @@ def run_gui():
     root = tk.Tk()
     root.title("Pokemon 3DS Builder v" + VERSION)
     sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
-    root.geometry("%dx%d" % (min(640, sw - 40), min(540, sh - 80)))
-    root.minsize(520, 400)
+    root.geometry("%dx%d" % (min(940, sw - 40), min(760, sh - 80)))
+    root.minsize(760, 480)
     root.resizable(True, True)
     cfg = load_settings()
     for g in GAMES:
@@ -1093,12 +1093,21 @@ def run_gui():
           "plan_w": 1, "step_name": "", "done_w": 0, "cur": "", "t0": 0, "t_step": 0, "last": ""}
     activity = tk.StringVar(value="")
 
-    BG, PANEL, FG = "#191c22", "#252a33", "#f1f4fa"
-    GOOD, BAD, MUTED = "#92e5af", "#ffafb8", "#aeb8c8"
-    BORDER, ACCENT = "#404857", "#286cdb"
+    # Modern flat dark theme: page background, raised cards, one accent colour.
+    # Pokedex look: warm charcoal body, one solid Pokedex red, cream text. No gradients.
+    BG, CARD, FG = "#161412", "#1e1b18", "#f3eee6"
+    SIDE, HOVER_SIDE, TILE = "#110f0e", "#1d1a17", "#272320"   # sidebar / sidebar hover / game tiles
+    PANEL, INPUT, HOVER = "#302b27", "#0f0d0c", "#3d3732"      # buttons / text boxes / hover
+    GOOD, BAD, MUTED = "#86d993", "#ff8a7a", "#a39a8f"
+    # muted brick reds: still a Pokedex, but easy on the eyes in a dark room
+    BORDER, ACCENT, ACCENT_HOVER = "#332e2a", "#b4463c", "#c25248"
+    ACCENT_SOFT, BORDER_SOFT, ACCENT_DEEP = "#e8a79c", "#5e564e", "#7a2f28"
+    LID, LID_DARK = "#8f3129", "#6e251f"
     ON_ACCENT = "#ffffff"
-    big = ("Segoe UI", 10) if IS_WIN else ("TkDefaultFont", 10)
-    head = (big[0], 17, "bold")
+    base_font = "Segoe UI" if IS_WIN else "TkDefaultFont"
+    big = (base_font, 10)
+    title_font = "Bahnschrift" if IS_WIN else base_font     # Windows' DIN-style face: reads like a device label
+    head = (title_font, 19, "bold")
     style = ttk.Style()
     try:
         style.theme_use("clam")
@@ -1121,31 +1130,257 @@ def run_gui():
                 set_attribute(hwnd, attribute, ctypes.byref(value), ctypes.sizeof(value))
 
         root.after_idle(match_title_bar)
-    style.configure(".", font=big, background=BG, foreground=FG, fieldbackground=PANEL, bordercolor=BORDER,
-                    lightcolor=BORDER, darkcolor=BORDER, troughcolor="#212631", insertcolor=FG)
-    style.configure("TButton", background=PANEL, width=0, padding=(10, 4))
-    style.map("TButton", background=[("disabled", BG), ("active", "#333b49")], foreground=[("disabled", MUTED)])
-    style.configure("Primary.TButton", background=ACCENT, foreground=ON_ACCENT, font=(big[0], 12, "bold"),
-                    bordercolor=ACCENT, lightcolor=ACCENT, darkcolor=ACCENT, padding=(12, 8))
-    style.map("Primary.TButton", background=[("disabled", "#2c3544"), ("active", "#205ec4")],
-              foreground=[("disabled", MUTED)])
-    style.configure("TCheckbutton", background=BG, foreground=FG)
-    style.map("TCheckbutton", background=[("active", BG)], indicatorcolor=[("selected", ACCENT), ("!selected", PANEL)])
-    style.configure("TEntry", fieldbackground=PANEL, foreground=FG, padding=3,
+    # Everything defaults to the card colour; only the page behind the cards uses BG.
+    style.configure(".", font=big, background=CARD, foreground=FG, fieldbackground=INPUT, bordercolor=BORDER,
+                    lightcolor=BORDER, darkcolor=BORDER, troughcolor=BG, insertcolor=FG, focuscolor=CARD)
+    style.configure("Page.TFrame", background=BG)
+    style.configure("Page.TLabel", background=BG)
+    style.configure("Card.TFrame", background=CARD, relief="flat", borderwidth=0)
+    style.configure("Bar.TFrame", background=CARD)
+    style.configure("Bar.TFrame", background=CARD)
+    style.configure("TButton", background=PANEL, width=0, padding=(12, 5), bordercolor=PANEL,
+                    lightcolor=PANEL, darkcolor=PANEL, relief="flat")
+    style.map("TButton", background=[("disabled", TILE), ("active", HOVER)], foreground=[("disabled", MUTED)],
+              bordercolor=[("disabled", BORDER), ("active", HOVER)],
+              lightcolor=[("active", HOVER)], darkcolor=[("active", HOVER)])
+    style.configure("Ghost.TButton", background=CARD, foreground=MUTED, bordercolor=CARD,
+                    lightcolor=CARD, darkcolor=CARD, padding=(10, 4))
+    style.map("Ghost.TButton", background=[("active", PANEL)], foreground=[("active", FG), ("disabled", BORDER)],
+              bordercolor=[("active", PANEL)], lightcolor=[("active", PANEL)], darkcolor=[("active", PANEL)])
+    style.configure("Primary.TButton", background=ACCENT, foreground=ON_ACCENT, font=(base_font, 12, "bold"),
+                    bordercolor=ACCENT, lightcolor=ACCENT, darkcolor=ACCENT, padding=(14, 10))
+    style.map("Primary.TButton", background=[("disabled", PANEL), ("active", ACCENT_HOVER)],
+              foreground=[("disabled", MUTED)], bordercolor=[("disabled", PANEL), ("active", ACCENT_HOVER)],
+              lightcolor=[("disabled", PANEL), ("active", ACCENT_HOVER)],
+              darkcolor=[("disabled", PANEL), ("active", ACCENT_HOVER)])
+    style.configure("TCheckbutton", background=CARD, foreground=FG, padding=(0, 3))
+    style.configure("TCheckbutton", indicatorforeground=ON_ACCENT, indicatormargin=(0, 0, 8, 0),
+                    upperbordercolor=BORDER, lowerbordercolor=BORDER)
+    style.map("TCheckbutton", background=[("active", CARD)], foreground=[("disabled", MUTED)],
+              indicatorbackground=[("selected", ACCENT), ("!selected", INPUT)],
+              upperbordercolor=[("selected", ACCENT)], lowerbordercolor=[("selected", ACCENT)])
+    style.configure("TEntry", fieldbackground=INPUT, foreground=FG, padding=(8, 5),
                     selectbackground=ACCENT, selectforeground=ON_ACCENT)
-    style.configure("Vertical.TScrollbar", background=PANEL, arrowcolor=MUTED)
+    style.map("TEntry", bordercolor=[("focus", ACCENT)], lightcolor=[("focus", ACCENT)])
+    # slim scrollbars with no arrow buttons
+    style.layout("Vertical.TScrollbar", [("Vertical.Scrollbar.trough", {"sticky": "ns", "children": [
+        ("Vertical.Scrollbar.thumb", {"expand": "1", "sticky": "nswe"})]})])
+    style.configure("Vertical.TScrollbar", background=PANEL, troughcolor=BG, bordercolor=BG, lightcolor=PANEL,
+                    darkcolor=PANEL, gripcount=0, arrowsize=10, relief="flat")
+    style.map("Vertical.TScrollbar", background=[("active", HOVER)], lightcolor=[("active", HOVER)],
+              darkcolor=[("active", HOVER)])
     style.configure("TSeparator", background=BORDER)
-    style.configure("Step.TLabel", font=(big[0], 11, "bold"))
+    style.configure("Step.TLabel", font=(title_font, 12, "bold"))
+    style.configure("Version.TLabel", background=PANEL, foreground=MUTED, font=(base_font, 9), padding=(8, 2))
+    style.configure("Tile.TFrame", background=TILE)
+    style.configure("Tile.TLabel", background=TILE)
+    style.configure("TileGhost.TButton", background=TILE, foreground=MUTED, bordercolor=TILE, lightcolor=TILE,
+                    darkcolor=TILE, padding=(6, 4))
+    style.map("TileGhost.TButton", background=[("active", PANEL)], foreground=[("active", BAD), ("disabled", BORDER)],
+              bordercolor=[("active", PANEL)], lightcolor=[("active", PANEL)], darkcolor=[("active", PANEL)])
+    style.configure("Soft.TButton", background="#2f1d1a", foreground=ACCENT_SOFT, bordercolor="#2f1d1a",
+                    lightcolor="#2f1d1a", darkcolor="#2f1d1a", padding=(14, 6), font=(base_font, 10, "bold"))
+    style.map("Soft.TButton", background=[("active", "#40241f"), ("disabled", CARD)],
+              foreground=[("active", "#ffffff"), ("disabled", MUTED)], bordercolor=[("active", "#40241f")],
+              lightcolor=[("active", "#40241f")], darkcolor=[("active", "#40241f")])
 
-    # Only the form and log scroll. The build action stays in view.
-    footer = ttk.Frame(root, padding=(12, 6, 12, 8))
+    def card(parent, title, note=None):
+        """A raised panel with a heading: one per step, so the window reads top to bottom."""
+        f = ttk.Frame(parent, style="Card.TFrame", padding=(20, 16, 20, 18))
+        f.pack(fill="x", pady=(0, 12))
+        ttk.Label(f, text=title, style="Step.TLabel").pack(anchor="w")
+        if note:
+            ttk.Label(f, text=note, foreground=MUTED, wraplength=WRAP + 60).pack(anchor="w", pady=(2, 0))
+        ttk.Frame(f, height=12).pack()
+        return f
+
+    # ---- custom drawn widgets: rounded buttons, switches, a slim progress bar ---------------------------
+    def rounded(cv, x1, y1, x2, y2, r, **kw):
+        pts = (x1 + r, y1, x2 - r, y1, x2, y1, x2, y1 + r, x2, y2 - r, x2, y2, x2 - r, y2, x1 + r, y2,
+               x1, y2, x1, y2 - r, x1, y1 + r, x1, y1)
+        return cv.create_polygon(pts, smooth=True, **kw)
+
+    def pokeball(cv, cx, cy, rad, line, top="", bottom="", width=3, tag="ball"):
+        if top:
+            cv.create_arc(cx - rad, cy - rad, cx + rad, cy + rad, start=0, extent=180, fill=top, outline="", tags=tag)
+        if bottom:
+            cv.create_arc(cx - rad, cy - rad, cx + rad, cy + rad, start=180, extent=180, fill=bottom, outline="", tags=tag)
+        cv.create_oval(cx - rad, cy - rad, cx + rad, cy + rad, outline=line, width=width, tags=tag)
+        cv.create_line(cx - rad, cy, cx + rad, cy, fill=line, width=width, tags=tag)
+        k = rad * 0.32
+        cv.create_oval(cx - k, cy - k, cx + k, cy + k, outline=line, width=width, fill=bottom or "", tags=tag)
+
+    class PillButton(tk.Canvas):
+        """The big red button: solid face over a darker lip, sinks when pressed. Knows text=, state=, command=."""
+        def __init__(self, parent, text="", command=None, height=50, font=None, bg=CARD):
+            self._text, self._cmd, self._state, self._hover, self._down = text, command, "normal", False, False
+            self._font, self._h = font or (title_font, 13, "bold"), height
+            tk.Canvas.__init__(self, parent, height=height, bg=bg, highlightthickness=0, borderwidth=0, cursor="hand2")
+            self.bind("<Configure>", lambda e: self.draw())
+            self.bind("<Enter>", lambda e: self._set(hover=True))
+            self.bind("<Leave>", lambda e: self._set(hover=False, down=False))
+            self.bind("<ButtonPress-1>", lambda e: self._set(down=True))
+            self.bind("<ButtonRelease-1>", self._click)
+
+        def _set(self, hover=None, down=None):
+            if hover is not None:
+                self._hover = hover
+            if down is not None:
+                self._down = down
+            self.draw()
+
+        def _click(self, e):
+            was = self._down
+            self._set(down=False)
+            if was and self._state != "disabled" and self._cmd and 0 <= e.x <= self.winfo_width() and 0 <= e.y <= self._h:
+                self._cmd()
+
+        def draw(self):
+            w, h = self.winfo_width(), self._h
+            off = self._state != "disabled"
+            key = (w, self._text, self._state, self._hover, self._down)
+            if w < 4 or key == getattr(self, "_drawn", None):    # the label is re-set often; skip identical redraws
+                return
+            self._drawn = key
+            self.delete("all")
+            lip = 4
+            sink = lip - 1 if (self._down and off) else 0
+            face = (ACCENT_HOVER if self._hover else ACCENT) if off else PANEL
+            rounded(self, 0, lip, w - 1, h - 1, 9, fill=ACCENT_DEEP if off else BORDER, outline="")
+            rounded(self, 0, sink, w - 1, h - 1 - lip + sink, 9, fill=face, outline="")
+            self.create_text(w // 2, (h - lip) // 2 + sink, text=self._text, fill="#fbf3ec" if off else MUTED,
+                             font=self._font)
+            tk.Canvas.configure(self, cursor="hand2" if off else "arrow")
+
+        def configure(self, cnf=None, **kw):
+            for k in ("text", "state", "command"):
+                if k in kw:
+                    setattr(self, "_cmd" if k == "command" else "_" + k, kw.pop(k))
+            if cnf or kw:
+                tk.Canvas.configure(self, cnf, **kw)
+            self.draw()
+        config = configure
+
+    class Switch(tk.Canvas):
+        """iOS-style on/off switch tied to a BooleanVar."""
+        def __init__(self, parent, variable, bg=CARD):
+            tk.Canvas.__init__(self, parent, width=46, height=26, bg=bg, highlightthickness=0, borderwidth=0,
+                               cursor="hand2")
+            self.var, self._state = variable, "normal"
+            self.bind("<ButtonRelease-1>", lambda e: self.flip())
+            variable.trace_add("write", lambda *_: self.draw())
+            self.draw()
+
+        def flip(self):
+            if self._state != "disabled":
+                self.var.set(not self.var.get())
+
+        def draw(self):
+            self.delete("all")
+            on = bool(self.var.get())
+            track = (ACCENT if on else BORDER) if self._state != "disabled" else PANEL
+            rounded(self, 0, 0, 45, 25, 12, fill=track, outline=track)
+            x = 33 if on else 13
+            self.create_oval(x - 9, 4, x + 9, 22, fill="#ffffff" if self._state != "disabled" else MUTED, outline="")
+
+        def configure(self, cnf=None, **kw):
+            if "state" in kw:
+                self._state = kw.pop("state")
+            if cnf or kw:
+                tk.Canvas.configure(self, cnf, **kw)
+            self.draw()
+        config = configure
+
+    class Check(tk.Frame):
+        """Square tick box drawn to match the switches (ttk's clam box draws an X)."""
+        def __init__(self, parent, text, variable, command=None, bg=CARD):
+            tk.Frame.__init__(self, parent, bg=bg, cursor="hand2")
+            self.var, self.cmd = variable, command
+            self.box = tk.Canvas(self, width=18, height=18, bg=bg, highlightthickness=0, cursor="hand2")
+            self.box.pack(side="left", padx=(0, 9), pady=4)
+            lbl = tk.Label(self, text=text, bg=bg, fg=FG, font=big, cursor="hand2")
+            lbl.pack(side="left")
+            for w in (self, self.box, lbl):
+                w.bind("<Button-1>", self.flip)
+            variable.trace_add("write", lambda *_: self.draw())
+            self.draw()
+
+        def flip(self, e=None):
+            self.var.set(not self.var.get())
+            if self.cmd:
+                self.cmd()
+
+        def draw(self):
+            c = self.box
+            c.delete("all")
+            on = bool(self.var.get())
+            rounded(c, 0, 0, 17, 17, 4, fill=ACCENT if on else INPUT, outline=ACCENT if on else BORDER_SOFT)
+            if on:
+                c.create_line(4, 9, 7.5, 12.5, 13.5, 5, fill="#ffffff", width=2, capstyle="round", joinstyle="round")
+
+    class SlimBar(tk.Canvas):
+        """Rounded progress bar: configure(value=0..100); color() changes the fill."""
+        def __init__(self, parent):
+            tk.Canvas.__init__(self, parent, height=8, bg=CARD, highlightthickness=0, borderwidth=0)
+            self._value, self._color = 0.0, ACCENT
+            self.bind("<Configure>", lambda e: self.draw())
+
+        def color(self, c):
+            self._color = c
+            self.draw()
+
+        def draw(self):
+            self.delete("all")
+            w = self.winfo_width()
+            rounded(self, 0, 0, w - 1, 7, 4, fill=INPUT, outline=INPUT)
+            fw = int((w - 1) * max(0.0, min(self._value, 100.0)) / 100.0)
+            if fw > 8:
+                rounded(self, 0, 0, fw, 7, 4, fill=self._color, outline=self._color)
+
+        def configure(self, cnf=None, **kw):
+            if "value" in kw:
+                self._value = float(kw.pop("value"))
+            if cnf or kw:
+                tk.Canvas.configure(self, cnf, **kw)
+            self.draw()
+        config = configure
+
+    # ---- layout: sidebar on the left, pages on the right, action bar pinned at the bottom ---------------
+    lid = tk.Canvas(root, height=84, bg=BG, highlightthickness=0, borderwidth=0)
+    lid.pack(side="top", fill="x")
+
+    def draw_lid(e=None):
+        """Pokedex top half: red lid with the big blue lens and three lights, stepping down on the right."""
+        w = lid.winfo_width()
+        lid.delete("all")
+        ink, step = "#0c0a09", 264
+        lid.create_polygon(0, 0, w, 0, w, 56, step + 28, 56, step, 80, 0, 80, fill=LID, outline="")
+        lid.create_line(0, 80, step, 80, step + 28, 56, w + 2, 56, fill=ink, width=3)
+        lid.create_oval(18, 12, 74, 68, fill="#f3eee6", outline=ink, width=3)      # lens ring
+        lid.create_oval(26, 20, 66, 60, fill="#2f8fd8", outline=ink, width=2)      # lens
+        lid.create_oval(33, 26, 45, 38, fill="#bfe6ff", outline="")                # glint
+        for i, col in enumerate(("#ff4d3d", "#f6c744", "#5cc46b")):
+            x = 92 + i * 20
+            lid.create_oval(x, 14, x + 11, 25, fill=col, outline=ink, width=2)
+        lid.create_text(91, 50, text="3DS Builder", anchor="w", fill="#f6ece2", font=(title_font, 18, "bold"))
+        lid.create_text(w - 22, 28, text="v" + VERSION, anchor="e", fill="#e9c4bd", font=(base_font, 9, "bold"))
+    lid.bind("<Configure>", draw_lid)
+    sidebar = tk.Frame(root, bg=SIDE, width=196)
+    sidebar.pack(side="left", fill="y")
+    sidebar.pack_propagate(False)
+    main = tk.Frame(root, bg=BG)
+    main.pack(side="left", fill="both", expand=True)
+    footer = ttk.Frame(main, style="Bar.TFrame", padding=(24, 14, 24, 16))
     footer.pack(side="bottom", fill="x")
-    scroll_canvas = tk.Canvas(root, highlightthickness=0, borderwidth=0, bg=BG)
-    vbar = ttk.Scrollbar(root, orient="vertical", command=scroll_canvas.yview)
+    tk.Frame(main, bg=BORDER, height=1).pack(side="bottom", fill="x")
+    scroll_canvas = tk.Canvas(main, highlightthickness=0, borderwidth=0, bg=BG)
+    vbar = ttk.Scrollbar(main, orient="vertical", command=scroll_canvas.yview)
     scroll_canvas.configure(yscrollcommand=vbar.set)
     vbar.pack(side="right", fill="y")
     scroll_canvas.pack(side="left", fill="both", expand=True)
-    outer = ttk.Frame(scroll_canvas, padding=(12, 10))
+    outer = ttk.Frame(scroll_canvas, style="Page.TFrame", padding=(24, 22, 24, 12))
+    # line the Build button up with the cards: the page loses the scrollbar's width on the right
+    vbar.bind("<Configure>", lambda e: footer.configure(padding=(24, 14, 24 + e.width, 16)))
     outer_id = scroll_canvas.create_window((0, 0), window=outer, anchor="nw")
     outer.bind("<Configure>", lambda e: scroll_canvas.configure(scrollregion=scroll_canvas.bbox("all")))
     scroll_canvas.bind("<Configure>", lambda e: scroll_canvas.itemconfigure(outer_id, width=e.width))
@@ -1164,19 +1399,61 @@ def run_gui():
     root.bind_all("<MouseWheel>", on_wheel)
     root.bind_all("<Button-4>", on_wheel)
     root.bind_all("<Button-5>", on_wheel)
-    ttk.Label(outer, text="Pokemon 3DS Builder", font=head).pack(anchor="w")
-    ttk.Label(outer, text="Choose your game files and where to put the build.",
-              foreground=MUTED).pack(anchor="w", pady=(0, 10))
+
+    # sidebar: logo + navigation
+    tk.Frame(sidebar, bg=SIDE, height=20).pack(fill="x")
+    nav_items = {}
+
+    def nav(key, glyph, label):
+        row = tk.Frame(sidebar, bg=SIDE, cursor="hand2")
+        row.pack(fill="x", padx=12, pady=1)
+        mark = tk.Frame(row, bg=SIDE, width=3)
+        mark.pack(side="left", fill="y")
+        ico = tk.Frame(row, bg=SIDE, width=13)
+        ico.pack(side="left")
+        txt = tk.Label(row, text=label, bg=SIDE, fg=MUTED, font=(base_font, 10, "bold"), anchor="w", cursor="hand2")
+        txt.pack(side="left", fill="x", expand=True, pady=9)
+        nav_items[key] = (row, mark, ico, txt)
+        for w in (row, ico, txt):
+            w.bind("<Button-1>", lambda e, k=key: toggle(k, True) if k != "home" else toggle("home", True))
+            w.bind("<Enter>", lambda e, k=key: paint_nav(hover=k))
+            w.bind("<Leave>", lambda e: paint_nav())
+
+    nav("home", "\u25b6", "Build")
+    nav("details", "\u2630", "Build log")
+    nav("help", "\u271a", "Troubleshooting")
+    nav("adv", "\u2699", "Advanced")
+    page = {"now": "home"}
+
+    def paint_nav(hover=None):
+        for key, (row, mark, ico, txt) in nav_items.items():
+            sel = key == page["now"]
+            bg = PANEL if sel else (HOVER_SIDE if key == hover else SIDE)
+            for w in (row, ico, txt):
+                w.configure(bg=bg)
+            mark.configure(bg=ACCENT if sel else bg)
+            txt.configure(fg=FG if sel else MUTED)
+
+    side_note = tk.Label(sidebar, text="Builds the latest version\nof each game from GitHub.", bg=SIDE, fg=BORDER_SOFT,
+                         font=(base_font, 8), justify="left", anchor="w")
+    side_note.pack(side="bottom", fill="x", padx=27, pady=16)
+
+    # home page ---------------------------------------------------------------------------------------
+    home = ttk.Frame(outer, style="Page.TFrame")
+    home.pack(fill="x")
+    ttk.Label(home, text="Build", font=head, style="Page.TLabel").pack(anchor="w")
+    ttk.Label(home, text="Add your game files, plug in your SD card, press the red button.", foreground=MUTED,
+              style="Page.TLabel").pack(anchor="w", pady=(2, 18))
 
     checks = {}
     boxes = {}
 
     def field(parent, key, title, kind, pick_label="Browse...", *, show_title=True):
         box = ttk.Frame(parent)
-        box.pack(fill="x", pady=(0, 6))
+        box.pack(fill="x", pady=(0, 8))
         boxes[key] = box
         if show_title:
-            ttk.Label(box, text=title).pack(anchor="w")
+            ttk.Label(box, text=title, wraplength=WRAP + 60).pack(anchor="w", pady=(0, 3))
         row = ttk.Frame(box)
         row.pack(fill="x")
         ent = ttk.Entry(row, textvariable=vars_[key], font=big)
@@ -1194,11 +1471,12 @@ def run_gui():
         ttk.Button(row, text=pick_label, command=pick).pack(side="left")
         if key != "out":
             msg = ttk.Label(box, text="", wraplength=WRAP)
-            msg.pack(anchor="w")
+            msg.pack(anchor="w", pady=(3, 0))
             checks[key] = msg
         return row
 
-    ttk.Label(outer, text="1. Game files", style="Step.TLabel").pack(anchor="w")
+    games_card = card(home, "Games")
+
     def choose_games():
         files = filedialog.askopenfilenames(title="Choose your Pokemon game files", filetypes=GAME_FILETYPES)
         if not files:
@@ -1232,20 +1510,64 @@ def run_gui():
         vars_[game].set("")
         game_choices[game].set(False)
 
+    def replace_game(game, title):
+        p = filedialog.askopenfilename(title=title, filetypes=GAME_FILETYPES + [("All files", "*.*")])
+        if p:
+            vars_[game].set(os.path.normpath(p) if IS_WIN else p)
+
     game_choices = dict(wants)
-    choose_btn = ttk.Button(outer, text="Choose game files…", command=choose_games)
-    choose_btn.pack(anchor="w", pady=(0, 4))
-    file_note = ttk.Label(outer, text="", foreground=BAD, wraplength=WRAP)
-    games_area = ttk.Frame(outer)
+    file_note = ttk.Label(games_card, text="", foreground=BAD, wraplength=WRAP)
+    games_area = ttk.Frame(games_card)
     games_area.pack(fill="x")
-    for key, title in (("platinum", "Platinum game file (.nds, US Rev 1)"),
-                       ("soulsilver", "SoulSilver game file (.nds, US)"),
-                       ("heartgold", "HeartGold game file (.nds, US, experimental)"),
-                       ("pinball", "Pinball: Ruby & Sapphire game file (.gba, US, experimental)"),
-                       ("black2", "Black 2 game file (.nds, US, early port)"),
-                       ("white2", "White 2 game file (.nds, US, early port)")):
-        row = field(games_area, key, title, "file", "Replace…")
-        ttk.Button(row, text="Remove", command=lambda g=key: remove_game(g)).pack(side="left", padx=(6, 0))
+
+    # empty state: a dashed drop-zone style box that opens the file picker
+    empty = tk.Canvas(games_area, height=96, bg=CARD, highlightthickness=0, cursor="hand2")
+
+    def draw_empty(e=None):
+        empty.delete("all")
+        w = empty.winfo_width()
+        if w < 10:
+            return
+        empty.create_rectangle(1, 1, w - 2, 94, outline=BORDER, dash=(6, 4), width=1)
+        pokeball(empty, w // 2, 32, 13, MUTED, width=2)
+        empty.create_text(w // 2, 66, text="No games yet. Click to add your game files.", fill=MUTED,
+                          font=(base_font, 10))
+    empty.bind("<Configure>", draw_empty)
+    empty.bind("<Button-1>", lambda e: choose_games() if not st["busy"] else None)
+
+    def tile(key, title, short, color, ink):
+        box = ttk.Frame(games_area, style="Tile.TFrame", padding=(12, 10))
+        boxes[key] = box
+        badge = tk.Canvas(box, width=42, height=42, bg=TILE, highlightthickness=0)
+        badge.pack(side="left", padx=(0, 12))
+        rounded(badge, 0, 0, 41, 41, 7, fill=color, outline=color)
+        badge.create_text(21, 21, text=short, fill=ink, font=(base_font, 11, "bold"))
+        body = ttk.Frame(box, style="Tile.TFrame")
+        body.pack(side="left", fill="x", expand=True)
+        ttk.Label(body, text=GAMES[key]["name"], style="Tile.TLabel", font=(title_font, 12, "bold")).pack(anchor="w")
+        name = ttk.Label(body, text="", style="Tile.TLabel", foreground=MUTED, font=(base_font, 9))
+        name.pack(anchor="w")
+        vars_[key].trace_add("write", lambda *_: name.configure(text=os.path.basename(vars_[key].get().strip().strip('"'))
+                                                                or "No file chosen"))
+        name.configure(text=os.path.basename(vars_[key].get().strip().strip('"')) or "No file chosen")
+        msg = ttk.Label(body, text="", style="Tile.TLabel", wraplength=WRAP - 120)
+        msg.pack(anchor="w", pady=(2, 0))
+        checks[key] = msg
+        ttk.Button(box, text="\u2715", style="TileGhost.TButton", width=2,
+                   command=lambda: remove_game(key)).pack(side="right", padx=(4, 0))
+        ttk.Button(box, text="Replace", command=lambda: replace_game(key, title)).pack(side="right")
+
+    for key, title, short, color, ink in (
+            ("platinum", "Platinum game file (.nds, US Rev 1)", "Pt", "#8d8a93", "#ffffff"),
+            ("soulsilver", "SoulSilver game file (.nds, US)", "SS", "#c3cbd6", "#26405e"),
+            ("heartgold", "HeartGold game file (.nds, US, experimental)", "HG", "#d9a521", "#3b2600"),
+            ("pinball", "Pinball: Ruby & Sapphire game file (.gba, US, experimental)", "PB", "#3d6fb6", "#ffffff"),
+            ("black2", "Black 2 game file (.nds, US, early port)", "B2", "#0c0a09", "#5fb3e8"),
+            ("white2", "White 2 game file (.nds, US, early port)", "W2", "#efe9df", "#b3261e")):
+        tile(key, title, short, color, ink)
+
+    choose_btn = ttk.Button(games_card, text="+  Add game files", style="Soft.TButton", command=choose_games)
+    choose_btn.pack(anchor="w", pady=(4, 0))
 
     def do_autofind(*_):
         if not autofind.get():
@@ -1256,20 +1578,31 @@ def run_gui():
                 if f:
                     vars_[g].set(os.path.normpath(f) if IS_WIN else f)
 
-    ttk.Separator(outer).pack(fill="x", pady=4)
-    ttk.Label(outer, text="2. Build options", style="Step.TLabel").pack(anchor="w", pady=(5, 2))
-    field(outer, "out", "Output folder", "dir")
-    options = ttk.Frame(outer)
-    options.pack(fill="x", pady=(0, 6))
-    ttk.Checkbutton(options, text="Make a HOME Menu installer (.cia)", variable=want_cia).pack(side="left")
-    low_memory_btn = ttk.Checkbutton(options, text="Use less memory (slower)", variable=low_memory)
-    low_memory_btn.pack(side="left", padx=(12, 0))
-    ttk.Checkbutton(outer, text="Black 2 sprites for SoulSilver / HeartGold (made from your Black 2 or White 2 file; "
-                    "tick only this to make just the sprites)", variable=want_b2spr).pack(anchor="w", pady=(0, 6))
+    opts_card = card(home, "Options")
+    switches = {}
 
-    ttk.Separator(outer).pack(fill="x", pady=4)
-    ttk.Label(outer, text="3. SD card (optional)", style="Step.TLabel").pack(anchor="w", pady=(3, 2))
-    sd_row = field(outer, "sd", "Choose the SD card", "dir", show_title=False)
+    def option(key, var, title, note):
+        if switches:
+            tk.Frame(opts_card, bg=BORDER, height=1).pack(fill="x", pady=2)
+        row = ttk.Frame(opts_card)
+        row.pack(fill="x", pady=8)
+        sw = Switch(row, var)
+        sw.pack(side="right", padx=(12, 0))
+        text = ttk.Frame(row)
+        text.pack(side="left", fill="x", expand=True)
+        ttk.Label(text, text=title, font=(base_font, 10, "bold")).pack(anchor="w")
+        ttk.Label(text, text=note, foreground=MUTED, wraplength=WRAP - 40).pack(anchor="w")
+        switches[key] = sw
+        return sw
+
+    option("cia", want_cia, "HOME Menu installer", "Also make a .cia you can install with FBI.")
+    low_memory_btn = option("low_memory", low_memory, "Use less memory",
+                            "Slower, but safer on PCs with little RAM.")
+    option("b2spr", want_b2spr, "Black 2 sprites for SoulSilver / HeartGold",
+           "Made from your Black 2 or White 2 file. Turn on only this to make just the sprites.")
+
+    sd_card = card(home, "SD card", "Optional. Without one, the build is saved to your PC.")
+    sd_row = field(sd_card, "sd", "Choose the SD card", "dir", "Browse", show_title=False)
 
     def find_sd():
         cards = find_sd_cards()
@@ -1281,10 +1614,10 @@ def run_gui():
         else:
             messagebox.showinfo("SD card", "No 3DS SD card found. Plug it in (it has a 'Nintendo 3DS' folder) and try again, "
                                            "or use Browse.")
-    ttk.Button(sd_row, text="Find SD card", command=find_sd).pack(side="left", padx=(6, 0))
-    ttk.Button(sd_row, text="Clear", command=lambda: vars_["sd"].set("")).pack(side="left", padx=(6, 0))
-    ttk.Separator(footer).pack(fill="x", pady=(0, 5))
-    go = ttk.Button(footer, text="", style="Primary.TButton", command=lambda: start("auto"))
+    ttk.Button(sd_row, text="Find", command=find_sd).pack(side="left", padx=(6, 0))
+    ttk.Button(sd_row, text="\u2715", style="Ghost.TButton", width=2,
+               command=lambda: vars_["sd"].set("")).pack(side="left", padx=(4, 0))
+    go = PillButton(footer, text="", command=lambda: start("auto"))
     go.pack(fill="x")
 
     def check_newer():
@@ -1293,18 +1626,16 @@ def run_gui():
             q.put(("newer", release, None))
     threading.Thread(target=check_newer, daemon=True).start()
 
-    style.configure("Game.Horizontal.TProgressbar", thickness=6, background=ACCENT, troughcolor="#212631",
-                    lightcolor=ACCENT, darkcolor=ACCENT)
     pct_var = tk.StringVar(value="")
     progress = ttk.Frame(footer)
-    ttk.Label(progress, textvariable=pct_var).pack(anchor="w")
-    prog = ttk.Progressbar(progress, mode="determinate", maximum=100, style="Game.Horizontal.TProgressbar")
+    ttk.Label(progress, textvariable=pct_var, font=(base_font, 10, "bold")).pack(anchor="w", pady=(0, 4))
+    prog = SlimBar(progress)
     prog.pack(fill="x")
-    ttk.Label(progress, textvariable=activity, foreground=MUTED, wraplength=495).pack(anchor="w")
+    ttk.Label(progress, textvariable=activity, foreground=MUTED, wraplength=WRAP + 60).pack(anchor="w", pady=(4, 0))
     anim = {"target": 0.0, "shown": 0.0, "spin": 0}
 
     def bar_color(col):
-        style.configure("Game.Horizontal.TProgressbar", background=col, lightcolor=col, darkcolor=col)
+        prog.color(col)
 
     def set_target(v, jump=False):
         anim["target"] = float(v)
@@ -1318,16 +1649,17 @@ def run_gui():
         prog.configure(value=anim["shown"])
         if st["busy"]:
             anim["spin"] += 1
-            sp = "|/-\\"[(anim["spin"] // 3) % 4]
+            sp = "\u25d0\u25d3\u25d1\u25d2"[(anim["spin"] // 3) % 4]
             pct_var.set("%s  %d%%   %s" % (sp, int(anim["shown"]), st["step_name"]))
         root.after(60, animate)
     toolbar = ttk.Frame(footer)
-    toolbar.pack(fill="x", pady=(5, 0))
+    toolbar.pack(fill="x", pady=(8, 0))
     cancel_btn = ttk.Button(toolbar, text="Cancel", command=lambda: cancel())
-    update_btn = ttk.Button(toolbar)
-    ttk.Label(progress, textvariable=status, wraplength=495).pack(anchor="w")
+    update_btn = ttk.Button(toolbar, style="Soft.TButton")
+    ttk.Label(progress, textvariable=status, wraplength=WRAP + 60).pack(anchor="w")
 
-    banner = tk.Label(footer, text="", font=(big[0], 10, "bold"), wraplength=490, justify="left", anchor="w", padx=8, pady=5)
+    banner = tk.Label(footer, text="", font=(base_font, 10, "bold"), wraplength=WRAP + 120, justify="left", anchor="w",
+                      padx=14, pady=10)
     brow = ttk.Frame(footer)
 
     def copy_details():
@@ -1352,24 +1684,21 @@ def run_gui():
     open_btn = ttk.Button(brow, text="Open output folder")
     recovery_btn = ttk.Button(brow)
 
-    # ---- details + advanced (folded away) ----------------------------------------------------------------
-    folds = ttk.Frame(outer)
-    folds.pack(fill="both", expand=True, pady=(8, 0))
-    details_btn = ttk.Button(toolbar, text="Build log")
-    help_btn = ttk.Button(toolbar, text="Troubleshooting")
-    adv_btn = ttk.Button(toolbar, text="Advanced")
-    details_btn.pack(side="left")
-    help_btn.pack(side="left", padx=(6, 0))
-    adv_btn.pack(side="left", padx=(6, 0))
+    # ---- other pages: Advanced, Troubleshooting, Build log ------------------------------------------------
+    def page_title(parent, title, note):
+        ttk.Label(parent, text=title, font=head, style="Page.TLabel").pack(anchor="w")
+        ttk.Label(parent, text=note, foreground=MUTED, style="Page.TLabel", wraplength=WRAP + 120).pack(anchor="w", pady=(2, 18))
 
-    adv = ttk.Frame(folds, padding=(0, 8, 0, 0))
-    ttk.Label(adv, text="Manual game selection", style="Step.TLabel").pack(anchor="w")
-    choices = ttk.Frame(adv)
+    adv = ttk.Frame(outer, style="Page.TFrame")
+    page_title(adv, "Advanced", "Settings most people never need.")
+    adv_games = card(adv, "Manual game selection")
+    choices = ttk.Frame(adv_games)
     choices.pack(fill="x", pady=(2, 6))
     for game, var in wants:
-        ttk.Checkbutton(choices, text=GAMES[game]["name"], variable=var).pack(side="left", padx=(0, 12))
-    ttk.Checkbutton(adv, text="Look for files in Downloads, Desktop and Documents",
-                    variable=autofind, command=do_autofind).pack(anchor="w", pady=(0, 6))
+        i = [g for g, _ in wants].index(game)
+        Check(choices, GAMES[game]["name"], var).grid(row=i // 3, column=i % 3, sticky="w", padx=(0, 28))
+    Check(adv_games, "Look for files in Downloads, Desktop and Documents", autofind,
+          command=do_autofind).pack(anchor="w", pady=(0, 10))
 
     def pick_followers():
         path = filedialog.askopenfilename(title="Choose SoulSilver for Platinum's following Pokemon",
@@ -1377,31 +1706,32 @@ def run_gui():
         if path:
             vars_["soulsilver"].set(os.path.normpath(path) if IS_WIN else path)
 
-    followers_btn = ttk.Button(adv, text="Add SoulSilver for Platinum followers…", command=pick_followers)
+    followers_btn = ttk.Button(adv_games, text="Add SoulSilver for Platinum followers…", command=pick_followers)
     followers_btn.pack(anchor="w", pady=(0, 8))
-    field(adv, "fanpack", "Follower sprite pack for Black 2 / White 2 (.rar or .zip, optional — credited fan-made follower sprites)", "file", "Browse…")
-    ttk.Separator(adv).pack(fill="x", pady=(0, 8))
-    ttk.Label(adv, text="Project folders: leave empty and the builder downloads them for you (into your Linux/WSL home).",
-              foreground=MUTED, wraplength=WRAP).pack(anchor="w", pady=(0, 6))
-    field(adv, "repo", "Platinum project folder (3ds-platinum)", "dir")
-    field(adv, "ssrepo", "SoulSilver project folder (Pokemon-Soulsilver-New3ds)", "dir")
-    field(adv, "hgrepo", "HeartGold project folder (Pokemon-HeartGold-New3ds, its own copy of the SoulSilver project)", "dir")
-    field(adv, "pbrepo", "Pinball project folder (Pokemon-Pinball-New3ds)", "dir")
-    field(adv, "b2w2repo", "Black 2 / White 2 project folder (Pokemon-Black2-White2-New3ds, one folder for both games)", "dir")
-    ttk.Checkbutton(adv, text="Also apply the older Platinum patches/*.patch", variable=legacy).pack(anchor="w")
+    field(adv_games, "fanpack", "Follower sprite pack for Black 2 / White 2 (.rar or .zip, optional — credited fan-made follower sprites)", "file", "Browse…")
+
+    adv_out = card(adv, "Output")
+    field(adv_out, "out", "Output folder (builds are saved here)", "dir")
+    Check(adv_out, "Offline: skip game updates during a normal build", offline).pack(anchor="w", pady=(4, 0))
+    Check(adv_out, "Also apply the older Platinum patches/*.patch", legacy).pack(anchor="w")
 
     def do_clean_boot():
         gone = clean_boot_entries()
         messagebox.showinfo("Boot entries", ("Removed:\n  " + "\n  ".join(gone)) if gone else
                             "Nothing to remove: this builder has nothing set to start at boot.")
     if IS_WIN:
-        ttk.Button(adv, text="Clean up boot entries (stops it from starting at boot)", command=do_clean_boot).pack(anchor="w", pady=(6, 0))
-    ttk.Checkbutton(adv, text="Offline: skip game updates during a normal build",
-                    variable=offline).pack(anchor="w")
-    help_panel = ttk.Frame(folds, padding=(0, 8, 0, 0))
-    ttk.Label(help_panel, text="Troubleshooting", style="Step.TLabel").pack(anchor="w")
-    ttk.Label(help_panel, text="If a build fails, start with Check setup.",
-              foreground=MUTED).pack(anchor="w", pady=(0, 6))
+        ttk.Button(adv_out, text="Clean up boot entries (stops it from starting at boot)", command=do_clean_boot).pack(anchor="w", pady=(6, 0))
+
+    adv_proj = card(adv, "Project folders", "Leave empty and the builder downloads them for you (into your Linux/WSL home).")
+    field(adv_proj, "repo", "Platinum project folder (3ds-platinum)", "dir")
+    field(adv_proj, "ssrepo", "SoulSilver project folder (Pokemon-Soulsilver-New3ds)", "dir")
+    field(adv_proj, "hgrepo", "HeartGold project folder (Pokemon-HeartGold-New3ds, its own copy of the SoulSilver project)", "dir")
+    field(adv_proj, "pbrepo", "Pinball project folder (Pokemon-Pinball-New3ds)", "dir")
+    field(adv_proj, "b2w2repo", "Black 2 / White 2 project folder (Pokemon-Black2-White2-New3ds, one folder for both games)", "dir")
+
+    help_panel = ttk.Frame(outer, style="Page.TFrame")
+    page_title(help_panel, "Troubleshooting", "If a build fails, start with Check setup.")
+    help_card = card(help_panel, "Fix-it tools")
     maintenance_buttons = []
 
     def add_actions(parent, actions):
@@ -1410,26 +1740,36 @@ def run_gui():
         rows.columnconfigure(1, weight=1)
         for i, (label, pipe, description) in enumerate(actions):
             button = ttk.Button(rows, text=label, command=lambda p=pipe: start(p))
-            button.grid(row=i, column=0, sticky="ew", pady=2)
-            ttk.Label(rows, text=description, foreground=MUTED, wraplength=280, justify="left").grid(
-                row=i, column=1, sticky="w", padx=(10, 0))
+            button.grid(row=i, column=0, sticky="ew", pady=3)
+            ttk.Label(rows, text=description, foreground=MUTED, wraplength=320, justify="left").grid(
+                row=i, column=1, sticky="w", padx=(12, 0))
             maintenance_buttons.append(button)
 
-    add_actions(help_panel, (
+    add_actions(help_card, (
         ("Check setup", "check", "See which tools or requirements are missing."),
         ("Repair tools", "install", "Install missing compilers and Python modules."),
         ("Reset build cache…", "cleantree", "Clear temporary build files. The next build takes longer."),
         ("Delete old builds…", "clean", "Review old build outputs before removing them."),
     ))
-    add_actions(adv, (
+    adv_runs = card(adv, "Other ways to build")
+    add_actions(adv_runs, (
         ("Update and build", "update", "Check GitHub even when Offline is selected."),
         ("Quick rebuild", "quick", "Relink after a small local edit."),
         ("Full build…", "full", "Run the full build steps for the selected games."),
         ("Test Platinum patches", "test", "Check whether local Platinum patches still apply."),
     ))
 
-    logf = ttk.Frame(folds)
-    log = tk.Text(logf, wrap="word", height=12, bg="#1f2124", fg="#d8dadd", insertbackground="#d8dadd",
+    log_page = ttk.Frame(outer, style="Page.TFrame")
+    log_head = ttk.Frame(log_page, style="Page.TFrame")
+    log_head.pack(fill="x")
+    ttk.Label(log_head, text="Build log", font=head, style="Page.TLabel").pack(side="left")
+    ttk.Button(log_head, text="Copy log", style="Soft.TButton", command=copy_details).pack(side="right")
+    ttk.Label(log_page, text="Everything the last run printed. Also saved as " + os.path.basename(LAST_LOG) + ".",
+              foreground=MUTED, style="Page.TLabel", wraplength=WRAP + 120).pack(anchor="w", pady=(2, 18))
+    logf = ttk.Frame(log_page, style="Card.TFrame", padding=1)
+    logf.pack(fill="both", expand=True)
+    log = tk.Text(logf, wrap="word", height=26, bg=INPUT, fg="#c9d1d9", insertbackground=FG, relief="flat",
+                  borderwidth=0, highlightthickness=0, padx=12, pady=10, selectbackground=ACCENT,
                   font=("Consolas" if IS_WIN else "monospace", 9))
     sb = ttk.Scrollbar(logf, command=log.yview)
     log.configure(yscrollcommand=sb.set, state="disabled")
@@ -1437,28 +1777,22 @@ def run_gui():
     log.pack(side="left", fill="both", expand=True)
     log.tag_configure("bad", foreground="#ff7b72")
     log.tag_configure("good", foreground="#7ee787")
-    panels = {
-        "details": (logf, details_btn, "Build log", "Hide log"),
-        "help": (help_panel, help_btn, "Troubleshooting", "Hide troubleshooting"),
-        "adv": (adv, adv_btn, "Advanced", "Hide advanced"),
-    }
+    pages = {"home": home, "details": log_page, "help": help_panel, "adv": adv}
 
     def toggle(which, force=None):
-        panel, _, _, _ = panels[which]
-        on = not panel.winfo_manager() if force is None else force
-        for key, (other, button, closed_label, open_label) in panels.items():
-            if on and key == which:
-                other.pack(fill="both" if key == "details" else "x", expand=(key == "details"))
-                button.configure(text=open_label)
+        """Show one page. Clicking the page you are on (or force=False) goes back to Build."""
+        on = (page["now"] != which) if force is None else force
+        want = which if on else "home"
+        for key, frame in pages.items():
+            if key == want:
+                frame.pack(fill="both" if key == "details" else "x", expand=(key == "details"))
             else:
-                other.pack_forget()
-                button.configure(text=closed_label)
+                frame.pack_forget()
+        page["now"] = want
+        paint_nav()
         root.update_idletasks()
-        offset = (panel.winfo_rooty() - outer.winfo_rooty()) / max(outer.winfo_height(), 1) if on else 0
-        scroll_canvas.yview_moveto(offset)
-
-    for key, (_, button, _, _) in panels.items():
-        button.configure(command=lambda k=key: toggle(k))
+        scroll_canvas.yview_moveto(0)
+    paint_nav()
 
     def emit(text, tag=None):
         log.configure(state="normal")
@@ -1467,9 +1801,9 @@ def run_gui():
         log.configure(state="disabled")
 
     def show_banner(ok, text, folder="", recovery=None):
-        banner.configure(text=text, bg="#163329" if ok else "#3b232c", fg=GOOD if ok else BAD)
-        banner.pack(fill="x", pady=(3, 0), before=go)
-        brow.pack(fill="x", pady=(3, 3), before=go)
+        banner.configure(text=text, bg="#12261a" if ok else "#2d1418", fg=GOOD if ok else BAD)
+        banner.pack(fill="x", pady=(0, 6), before=go)
+        brow.pack(fill="x", pady=(0, 8), before=go)
         if folder:
             open_btn.configure(command=lambda: open_folder(folder))
             open_btn.pack(side="left", padx=(6, 0))
@@ -1537,10 +1871,14 @@ def run_gui():
             sprites = want_b2spr.get() and ((key == "black2" and not (vars_["white2"].get().strip() and not vars_["black2"].get().strip()))
                                             or (key == "white2" and vars_["white2"].get().strip() and not vars_["black2"].get().strip()))
             if var.get() or sprites or (key == "soulsilver" and want_plat.get() and vars_[key].get().strip()):
-                boxes[key].pack(fill="x", pady=(0, 6))
+                boxes[key].pack(fill="x", pady=(0, 8))
                 check_rom(key)
             else:
                 boxes[key].pack_forget()
+        if any(boxes[k].winfo_manager() for k, _ in wants):
+            empty.pack_forget()
+        else:
+            empty.pack(fill="x", pady=(0, 6))
         followers_btn.configure(state="normal" if want_plat.get() and not want_ss.get() else "disabled")
         update_build_button()
         set_check("sd", *sd_report(vars_["sd"].get().strip().strip('"')))
@@ -1582,7 +1920,7 @@ def run_gui():
         low_memory_btn.configure(state="disabled" if b else "normal")
         update_build_button()
         if b:
-            progress.pack(fill="x", before=toolbar, pady=(4, 0))
+            progress.pack(fill="x", before=toolbar, pady=(10, 0))
             update_btn.pack_forget()
             if not st.get("updating"):
                 cancel_btn.pack(side="right")
