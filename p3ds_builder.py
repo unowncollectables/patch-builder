@@ -1099,9 +1099,10 @@ def run_gui():
     SIDE, HOVER_SIDE, TILE = "#110f0e", "#1d1a17", "#272320"   # sidebar / sidebar hover / game tiles
     PANEL, INPUT, HOVER = "#302b27", "#0f0d0c", "#3d3732"      # buttons / text boxes / hover
     GOOD, BAD, MUTED = "#86d993", "#ff8a7a", "#a39a8f"
-    BORDER, ACCENT, ACCENT_HOVER = "#332e2a", "#d6362b", "#bb2b21"
-    ACCENT_SOFT, BORDER_SOFT, ACCENT_DEEP = "#ff9b8c", "#5e564e", "#8e1f18"
-    LID, LID_DARK = "#c9302a", "#8e1f18"
+    # muted brick reds: still a Pokedex, but easy on the eyes in a dark room
+    BORDER, ACCENT, ACCENT_HOVER = "#332e2a", "#b4463c", "#c25248"
+    ACCENT_SOFT, BORDER_SOFT, ACCENT_DEEP = "#e8a79c", "#5e564e", "#7a2f28"
+    LID, LID_DARK = "#8f3129", "#6e251f"
     ON_ACCENT = "#ffffff"
     base_font = "Segoe UI" if IS_WIN else "TkDefaultFont"
     big = (base_font, 10)
@@ -1177,11 +1178,11 @@ def run_gui():
                     darkcolor=TILE, padding=(6, 4))
     style.map("TileGhost.TButton", background=[("active", PANEL)], foreground=[("active", BAD), ("disabled", BORDER)],
               bordercolor=[("active", PANEL)], lightcolor=[("active", PANEL)], darkcolor=[("active", PANEL)])
-    style.configure("Soft.TButton", background="#3a1c18", foreground=ACCENT_SOFT, bordercolor="#3a1c18",
-                    lightcolor="#3a1c18", darkcolor="#3a1c18", padding=(14, 6), font=(base_font, 10, "bold"))
-    style.map("Soft.TButton", background=[("active", "#4d241f"), ("disabled", CARD)],
-              foreground=[("active", "#ffffff"), ("disabled", MUTED)], bordercolor=[("active", "#4d241f")],
-              lightcolor=[("active", "#4d241f")], darkcolor=[("active", "#4d241f")])
+    style.configure("Soft.TButton", background="#2f1d1a", foreground=ACCENT_SOFT, bordercolor="#2f1d1a",
+                    lightcolor="#2f1d1a", darkcolor="#2f1d1a", padding=(14, 6), font=(base_font, 10, "bold"))
+    style.map("Soft.TButton", background=[("active", "#40241f"), ("disabled", CARD)],
+              foreground=[("active", "#ffffff"), ("disabled", MUTED)], bordercolor=[("active", "#40241f")],
+              lightcolor=[("active", "#40241f")], darkcolor=[("active", "#40241f")])
 
     def card(parent, title, note=None):
         """A raised panel with a heading: one per step, so the window reads top to bottom."""
@@ -1247,7 +1248,7 @@ def run_gui():
             face = (ACCENT_HOVER if self._hover else ACCENT) if off else PANEL
             rounded(self, 0, lip, w - 1, h - 1, 9, fill=ACCENT_DEEP if off else BORDER, outline="")
             rounded(self, 0, sink, w - 1, h - 1 - lip + sink, 9, fill=face, outline="")
-            self.create_text(w // 2, (h - lip) // 2 + sink, text=self._text, fill="#ffffff" if off else MUTED,
+            self.create_text(w // 2, (h - lip) // 2 + sink, text=self._text, fill="#fbf3ec" if off else MUTED,
                              font=self._font)
             tk.Canvas.configure(self, cursor="hand2" if off else "arrow")
 
@@ -1356,13 +1357,13 @@ def run_gui():
         lid.create_polygon(0, 0, w, 0, w, 56, step + 28, 56, step, 80, 0, 80, fill=LID, outline="")
         lid.create_line(0, 80, step, 80, step + 28, 56, w + 2, 56, fill=ink, width=3)
         lid.create_oval(18, 12, 74, 68, fill="#f3eee6", outline=ink, width=3)      # lens ring
-        lid.create_oval(26, 20, 66, 60, fill="#2f8fd8", outline=ink, width=2)      # lens
+        lid.create_oval(26, 20, 66, 60, fill="#2b79b8", outline=ink, width=2)      # lens
         lid.create_oval(33, 26, 45, 38, fill="#bfe6ff", outline="")                # glint
-        for i, col in enumerate(("#ff4d3d", "#f6c744", "#5cc46b")):
+        for i, col in enumerate(("#e0574b", "#e3b84a", "#5fb36b")):
             x = 92 + i * 20
             lid.create_oval(x, 14, x + 11, 25, fill=col, outline=ink, width=2)
-        lid.create_text(91, 50, text="3DS Builder", anchor="w", fill="#fff7ef", font=(title_font, 18, "bold"))
-        lid.create_text(w - 22, 28, text="v" + VERSION, anchor="e", fill="#ffd9d2", font=(base_font, 9, "bold"))
+        lid.create_text(91, 50, text="3DS Builder", anchor="w", fill="#f6ece2", font=(title_font, 18, "bold"))
+        lid.create_text(w - 22, 28, text="v" + VERSION, anchor="e", fill="#e9c4bd", font=(base_font, 9, "bold"))
     lid.bind("<Configure>", draw_lid)
     sidebar = tk.Frame(root, bg=SIDE, width=196)
     sidebar.pack(side="left", fill="y")
