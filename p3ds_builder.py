@@ -10,7 +10,7 @@ Package as an .exe with build_exe.bat (PyInstaller). Standard library only.
 """
 import hashlib, json, os, re, string, subprocess, sys, threading, queue, time, urllib.request, webbrowser
 
-VERSION = "1.5.3"   # bump before tagging a release; compared with the newest GitHub release
+VERSION = "1.6.0"   # bump before tagging a release; compared with the newest GitHub release
 RELEASES_API = "https://api.github.com/repos/unowncollectables/patch-builder/releases/latest"
 RELEASES_PAGE = "https://github.com/unowncollectables/patch-builder/releases/latest"
 
@@ -1060,7 +1060,7 @@ def run_gui():
     root = tk.Tk()
     root.title("Pokemon 3DS Builder v" + VERSION)
     sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
-    root.geometry("%dx%d" % (min(640, sw - 40), min(540, sh - 80)))
+    root.geometry("%dx%d" % (min(680, sw - 40), min(720, sh - 80)))
     root.minsize(520, 400)
     root.resizable(True, True)
     cfg = load_settings()
@@ -1093,12 +1093,15 @@ def run_gui():
           "plan_w": 1, "step_name": "", "done_w": 0, "cur": "", "t0": 0, "t_step": 0, "last": ""}
     activity = tk.StringVar(value="")
 
-    BG, PANEL, FG = "#191c22", "#252a33", "#f1f4fa"
-    GOOD, BAD, MUTED = "#92e5af", "#ffafb8", "#aeb8c8"
-    BORDER, ACCENT = "#404857", "#286cdb"
+    # Modern flat dark theme: page background, raised cards, one accent colour.
+    BG, CARD, FG = "#0e1117", "#161b22", "#e6edf3"
+    PANEL, INPUT, HOVER = "#21262d", "#0d1117", "#2d333b"      # buttons / text boxes / hover
+    GOOD, BAD, MUTED = "#56d364", "#ff7b72", "#8b949e"
+    BORDER, ACCENT, ACCENT_HOVER = "#30363d", "#6366f1", "#4f46e5"
     ON_ACCENT = "#ffffff"
-    big = ("Segoe UI", 10) if IS_WIN else ("TkDefaultFont", 10)
-    head = (big[0], 17, "bold")
+    base_font = "Segoe UI" if IS_WIN else "TkDefaultFont"
+    big = (base_font, 10)
+    head = ("Segoe UI Semibold" if IS_WIN else base_font, 18, "bold")
     style = ttk.Style()
     try:
         style.theme_use("clam")
@@ -1121,31 +1124,64 @@ def run_gui():
                 set_attribute(hwnd, attribute, ctypes.byref(value), ctypes.sizeof(value))
 
         root.after_idle(match_title_bar)
-    style.configure(".", font=big, background=BG, foreground=FG, fieldbackground=PANEL, bordercolor=BORDER,
-                    lightcolor=BORDER, darkcolor=BORDER, troughcolor="#212631", insertcolor=FG)
-    style.configure("TButton", background=PANEL, width=0, padding=(10, 4))
-    style.map("TButton", background=[("disabled", BG), ("active", "#333b49")], foreground=[("disabled", MUTED)])
-    style.configure("Primary.TButton", background=ACCENT, foreground=ON_ACCENT, font=(big[0], 12, "bold"),
-                    bordercolor=ACCENT, lightcolor=ACCENT, darkcolor=ACCENT, padding=(12, 8))
-    style.map("Primary.TButton", background=[("disabled", "#2c3544"), ("active", "#205ec4")],
-              foreground=[("disabled", MUTED)])
-    style.configure("TCheckbutton", background=BG, foreground=FG)
-    style.map("TCheckbutton", background=[("active", BG)], indicatorcolor=[("selected", ACCENT), ("!selected", PANEL)])
-    style.configure("TEntry", fieldbackground=PANEL, foreground=FG, padding=3,
+    # Everything defaults to the card colour; only the page behind the cards uses BG.
+    style.configure(".", font=big, background=CARD, foreground=FG, fieldbackground=INPUT, bordercolor=BORDER,
+                    lightcolor=BORDER, darkcolor=BORDER, troughcolor=BG, insertcolor=FG, focuscolor=CARD)
+    style.configure("Page.TFrame", background=BG)
+    style.configure("Page.TLabel", background=BG)
+    style.configure("Card.TFrame", background=CARD, bordercolor=BORDER, relief="solid", borderwidth=1)
+    style.configure("Bar.TFrame", background=CARD)
+    style.configure("TButton", background=PANEL, width=0, padding=(12, 5), bordercolor=PANEL,
+                    lightcolor=PANEL, darkcolor=PANEL, relief="flat")
+    style.map("TButton", background=[("disabled", CARD), ("active", HOVER)], foreground=[("disabled", MUTED)],
+              bordercolor=[("disabled", BORDER), ("active", HOVER)],
+              lightcolor=[("active", HOVER)], darkcolor=[("active", HOVER)])
+    style.configure("Ghost.TButton", background=CARD, foreground=MUTED, bordercolor=CARD,
+                    lightcolor=CARD, darkcolor=CARD, padding=(10, 4))
+    style.map("Ghost.TButton", background=[("active", PANEL)], foreground=[("active", FG), ("disabled", BORDER)],
+              bordercolor=[("active", PANEL)], lightcolor=[("active", PANEL)], darkcolor=[("active", PANEL)])
+    style.configure("Primary.TButton", background=ACCENT, foreground=ON_ACCENT, font=(base_font, 12, "bold"),
+                    bordercolor=ACCENT, lightcolor=ACCENT, darkcolor=ACCENT, padding=(14, 10))
+    style.map("Primary.TButton", background=[("disabled", PANEL), ("active", ACCENT_HOVER)],
+              foreground=[("disabled", MUTED)], bordercolor=[("disabled", PANEL), ("active", ACCENT_HOVER)],
+              lightcolor=[("disabled", PANEL), ("active", ACCENT_HOVER)],
+              darkcolor=[("disabled", PANEL), ("active", ACCENT_HOVER)])
+    style.configure("TCheckbutton", background=CARD, foreground=FG, padding=(0, 3))
+    style.configure("TCheckbutton", indicatorforeground=ON_ACCENT, indicatormargin=(0, 0, 8, 0),
+                    upperbordercolor=BORDER, lowerbordercolor=BORDER)
+    style.map("TCheckbutton", background=[("active", CARD)], foreground=[("disabled", MUTED)],
+              indicatorbackground=[("selected", ACCENT), ("!selected", INPUT)],
+              upperbordercolor=[("selected", ACCENT)], lowerbordercolor=[("selected", ACCENT)])
+    style.configure("TEntry", fieldbackground=INPUT, foreground=FG, padding=(8, 5),
                     selectbackground=ACCENT, selectforeground=ON_ACCENT)
-    style.configure("Vertical.TScrollbar", background=PANEL, arrowcolor=MUTED)
+    style.map("TEntry", bordercolor=[("focus", ACCENT)], lightcolor=[("focus", ACCENT)])
+    style.configure("Vertical.TScrollbar", background=PANEL, troughcolor=BG, bordercolor=BG, arrowcolor=MUTED,
+                    lightcolor=PANEL, darkcolor=PANEL, gripcount=0, arrowsize=12)
+    style.map("Vertical.TScrollbar", background=[("active", HOVER)])
     style.configure("TSeparator", background=BORDER)
-    style.configure("Step.TLabel", font=(big[0], 11, "bold"))
+    style.configure("Step.TLabel", font=(base_font, 11, "bold"))
+    style.configure("Version.TLabel", background=PANEL, foreground=MUTED, font=(base_font, 9), padding=(8, 2))
+
+    def card(parent, title, note=None):
+        """A raised panel with a heading: one per step, so the window reads top to bottom."""
+        f = ttk.Frame(parent, style="Card.TFrame", padding=(16, 12, 16, 12))
+        f.pack(fill="x", pady=(0, 10))
+        ttk.Label(f, text=title, style="Step.TLabel").pack(anchor="w")
+        if note:
+            ttk.Label(f, text=note, foreground=MUTED, wraplength=WRAP).pack(anchor="w", pady=(0, 6))
+        else:
+            ttk.Frame(f, height=6).pack()
+        return f
 
     # Only the form and log scroll. The build action stays in view.
-    footer = ttk.Frame(root, padding=(12, 6, 12, 8))
+    footer = ttk.Frame(root, style="Bar.TFrame", padding=(16, 10, 16, 12))
     footer.pack(side="bottom", fill="x")
     scroll_canvas = tk.Canvas(root, highlightthickness=0, borderwidth=0, bg=BG)
     vbar = ttk.Scrollbar(root, orient="vertical", command=scroll_canvas.yview)
     scroll_canvas.configure(yscrollcommand=vbar.set)
     vbar.pack(side="right", fill="y")
     scroll_canvas.pack(side="left", fill="both", expand=True)
-    outer = ttk.Frame(scroll_canvas, padding=(12, 10))
+    outer = ttk.Frame(scroll_canvas, style="Page.TFrame", padding=(16, 14, 12, 4))
     outer_id = scroll_canvas.create_window((0, 0), window=outer, anchor="nw")
     outer.bind("<Configure>", lambda e: scroll_canvas.configure(scrollregion=scroll_canvas.bbox("all")))
     scroll_canvas.bind("<Configure>", lambda e: scroll_canvas.itemconfigure(outer_id, width=e.width))
@@ -1164,9 +1200,12 @@ def run_gui():
     root.bind_all("<MouseWheel>", on_wheel)
     root.bind_all("<Button-4>", on_wheel)
     root.bind_all("<Button-5>", on_wheel)
-    ttk.Label(outer, text="Pokemon 3DS Builder", font=head).pack(anchor="w")
-    ttk.Label(outer, text="Choose your game files and where to put the build.",
-              foreground=MUTED).pack(anchor="w", pady=(0, 10))
+    top = ttk.Frame(outer, style="Page.TFrame")
+    top.pack(fill="x")
+    ttk.Label(top, text="Pokemon 3DS Builder", font=head, style="Page.TLabel").pack(side="left")
+    ttk.Label(top, text="v" + VERSION, style="Version.TLabel").pack(side="left", padx=(10, 0), pady=(6, 0))
+    ttk.Label(outer, text="Pick your games, plug in your SD card, press Build.", foreground=MUTED,
+              style="Page.TLabel").pack(anchor="w", pady=(0, 12))
 
     checks = {}
     boxes = {}
@@ -1176,7 +1215,7 @@ def run_gui():
         box.pack(fill="x", pady=(0, 6))
         boxes[key] = box
         if show_title:
-            ttk.Label(box, text=title).pack(anchor="w")
+            ttk.Label(box, text=title, wraplength=WRAP + 60).pack(anchor="w")
         row = ttk.Frame(box)
         row.pack(fill="x")
         ent = ttk.Entry(row, textvariable=vars_[key], font=big)
@@ -1198,7 +1237,7 @@ def run_gui():
             checks[key] = msg
         return row
 
-    ttk.Label(outer, text="1. Game files", style="Step.TLabel").pack(anchor="w")
+    games_card = card(outer, "Games", "Your own game files. The builder checks each one.")
     def choose_games():
         files = filedialog.askopenfilenames(title="Choose your Pokemon game files", filetypes=GAME_FILETYPES)
         if not files:
@@ -1233,11 +1272,11 @@ def run_gui():
         game_choices[game].set(False)
 
     game_choices = dict(wants)
-    choose_btn = ttk.Button(outer, text="Choose game files…", command=choose_games)
-    choose_btn.pack(anchor="w", pady=(0, 4))
-    file_note = ttk.Label(outer, text="", foreground=BAD, wraplength=WRAP)
-    games_area = ttk.Frame(outer)
+    file_note = ttk.Label(games_card, text="", foreground=BAD, wraplength=WRAP)
+    games_area = ttk.Frame(games_card)
     games_area.pack(fill="x")
+    choose_btn = ttk.Button(games_card, text="+  Add game files…", command=choose_games)
+    choose_btn.pack(anchor="w", pady=(2, 0))
     for key, title in (("platinum", "Platinum game file (.nds, US Rev 1)"),
                        ("soulsilver", "SoulSilver game file (.nds, US)"),
                        ("heartgold", "HeartGold game file (.nds, US, experimental)"),
@@ -1245,7 +1284,7 @@ def run_gui():
                        ("black2", "Black 2 game file (.nds, US, early port)"),
                        ("white2", "White 2 game file (.nds, US, early port)")):
         row = field(games_area, key, title, "file", "Replace…")
-        ttk.Button(row, text="Remove", command=lambda g=key: remove_game(g)).pack(side="left", padx=(6, 0))
+        ttk.Button(row, text="Remove", style="Ghost.TButton", command=lambda g=key: remove_game(g)).pack(side="left", padx=(4, 0))
 
     def do_autofind(*_):
         if not autofind.get():
@@ -1256,20 +1295,16 @@ def run_gui():
                 if f:
                     vars_[g].set(os.path.normpath(f) if IS_WIN else f)
 
-    ttk.Separator(outer).pack(fill="x", pady=4)
-    ttk.Label(outer, text="2. Build options", style="Step.TLabel").pack(anchor="w", pady=(5, 2))
-    field(outer, "out", "Output folder", "dir")
-    options = ttk.Frame(outer)
-    options.pack(fill="x", pady=(0, 6))
-    ttk.Checkbutton(options, text="Make a HOME Menu installer (.cia)", variable=want_cia).pack(side="left")
-    low_memory_btn = ttk.Checkbutton(options, text="Use less memory (slower)", variable=low_memory)
-    low_memory_btn.pack(side="left", padx=(12, 0))
-    ttk.Checkbutton(outer, text="Black 2 sprites for SoulSilver / HeartGold (made from your Black 2 or White 2 file; "
-                    "tick only this to make just the sprites)", variable=want_b2spr).pack(anchor="w", pady=(0, 6))
+    opts_card = card(outer, "Options")
+    ttk.Checkbutton(opts_card, text="Make a HOME Menu installer (.cia)", variable=want_cia).pack(anchor="w")
+    low_memory_btn = ttk.Checkbutton(opts_card, text="Use less memory (slower, for PCs with little RAM)", variable=low_memory)
+    low_memory_btn.pack(anchor="w")
+    ttk.Checkbutton(opts_card, text="Black 2 sprites for SoulSilver / HeartGold", variable=want_b2spr).pack(anchor="w")
+    ttk.Label(opts_card, text="Made from your Black 2 or White 2 file. Tick only this to make just the sprites.",
+              foreground=MUTED, wraplength=WRAP).pack(anchor="w", padx=(17, 0))
 
-    ttk.Separator(outer).pack(fill="x", pady=4)
-    ttk.Label(outer, text="3. SD card (optional)", style="Step.TLabel").pack(anchor="w", pady=(3, 2))
-    sd_row = field(outer, "sd", "Choose the SD card", "dir", show_title=False)
+    sd_card = card(outer, "SD card", "Optional. Without one, the build is saved to your PC.")
+    sd_row = field(sd_card, "sd", "Choose the SD card", "dir", "Browse", show_title=False)
 
     def find_sd():
         cards = find_sd_cards()
@@ -1281,9 +1316,8 @@ def run_gui():
         else:
             messagebox.showinfo("SD card", "No 3DS SD card found. Plug it in (it has a 'Nintendo 3DS' folder) and try again, "
                                            "or use Browse.")
-    ttk.Button(sd_row, text="Find SD card", command=find_sd).pack(side="left", padx=(6, 0))
-    ttk.Button(sd_row, text="Clear", command=lambda: vars_["sd"].set("")).pack(side="left", padx=(6, 0))
-    ttk.Separator(footer).pack(fill="x", pady=(0, 5))
+    ttk.Button(sd_row, text="Find", command=find_sd).pack(side="left", padx=(6, 0))
+    ttk.Button(sd_row, text="Clear", style="Ghost.TButton", command=lambda: vars_["sd"].set("")).pack(side="left", padx=(4, 0))
     go = ttk.Button(footer, text="", style="Primary.TButton", command=lambda: start("auto"))
     go.pack(fill="x")
 
@@ -1293,7 +1327,7 @@ def run_gui():
             q.put(("newer", release, None))
     threading.Thread(target=check_newer, daemon=True).start()
 
-    style.configure("Game.Horizontal.TProgressbar", thickness=6, background=ACCENT, troughcolor="#212631",
+    style.configure("Game.Horizontal.TProgressbar", thickness=6, background=ACCENT, troughcolor=INPUT, bordercolor=CARD,
                     lightcolor=ACCENT, darkcolor=ACCENT)
     pct_var = tk.StringVar(value="")
     progress = ttk.Frame(footer)
@@ -1322,12 +1356,12 @@ def run_gui():
             pct_var.set("%s  %d%%   %s" % (sp, int(anim["shown"]), st["step_name"]))
         root.after(60, animate)
     toolbar = ttk.Frame(footer)
-    toolbar.pack(fill="x", pady=(5, 0))
+    toolbar.pack(fill="x", pady=(8, 0))
     cancel_btn = ttk.Button(toolbar, text="Cancel", command=lambda: cancel())
     update_btn = ttk.Button(toolbar)
     ttk.Label(progress, textvariable=status, wraplength=495).pack(anchor="w")
 
-    banner = tk.Label(footer, text="", font=(big[0], 10, "bold"), wraplength=490, justify="left", anchor="w", padx=8, pady=5)
+    banner = tk.Label(footer, text="", font=(base_font, 10, "bold"), wraplength=490, justify="left", anchor="w", padx=12, pady=8)
     brow = ttk.Frame(footer)
 
     def copy_details():
@@ -1353,16 +1387,16 @@ def run_gui():
     recovery_btn = ttk.Button(brow)
 
     # ---- details + advanced (folded away) ----------------------------------------------------------------
-    folds = ttk.Frame(outer)
-    folds.pack(fill="both", expand=True, pady=(8, 0))
-    details_btn = ttk.Button(toolbar, text="Build log")
-    help_btn = ttk.Button(toolbar, text="Troubleshooting")
-    adv_btn = ttk.Button(toolbar, text="Advanced")
+    folds = ttk.Frame(outer, style="Page.TFrame")
+    folds.pack(fill="both", expand=True)
+    details_btn = ttk.Button(toolbar, text="Build log", style="Ghost.TButton")
+    help_btn = ttk.Button(toolbar, text="Troubleshooting", style="Ghost.TButton")
+    adv_btn = ttk.Button(toolbar, text="Advanced", style="Ghost.TButton")
     details_btn.pack(side="left")
-    help_btn.pack(side="left", padx=(6, 0))
-    adv_btn.pack(side="left", padx=(6, 0))
+    help_btn.pack(side="left", padx=(2, 0))
+    adv_btn.pack(side="left", padx=(2, 0))
 
-    adv = ttk.Frame(folds, padding=(0, 8, 0, 0))
+    adv = ttk.Frame(folds, style="Card.TFrame", padding=(16, 12))
     ttk.Label(adv, text="Manual game selection", style="Step.TLabel").pack(anchor="w")
     choices = ttk.Frame(adv)
     choices.pack(fill="x", pady=(2, 6))
@@ -1370,6 +1404,7 @@ def run_gui():
         ttk.Checkbutton(choices, text=GAMES[game]["name"], variable=var).pack(side="left", padx=(0, 12))
     ttk.Checkbutton(adv, text="Look for files in Downloads, Desktop and Documents",
                     variable=autofind, command=do_autofind).pack(anchor="w", pady=(0, 6))
+    field(adv, "out", "Output folder (builds are saved here)", "dir")
 
     def pick_followers():
         path = filedialog.askopenfilename(title="Choose SoulSilver for Platinum's following Pokemon",
@@ -1398,7 +1433,7 @@ def run_gui():
         ttk.Button(adv, text="Clean up boot entries (stops it from starting at boot)", command=do_clean_boot).pack(anchor="w", pady=(6, 0))
     ttk.Checkbutton(adv, text="Offline: skip game updates during a normal build",
                     variable=offline).pack(anchor="w")
-    help_panel = ttk.Frame(folds, padding=(0, 8, 0, 0))
+    help_panel = ttk.Frame(folds, style="Card.TFrame", padding=(16, 12))
     ttk.Label(help_panel, text="Troubleshooting", style="Step.TLabel").pack(anchor="w")
     ttk.Label(help_panel, text="If a build fails, start with Check setup.",
               foreground=MUTED).pack(anchor="w", pady=(0, 6))
@@ -1428,8 +1463,9 @@ def run_gui():
         ("Test Platinum patches", "test", "Check whether local Platinum patches still apply."),
     ))
 
-    logf = ttk.Frame(folds)
-    log = tk.Text(logf, wrap="word", height=12, bg="#1f2124", fg="#d8dadd", insertbackground="#d8dadd",
+    logf = ttk.Frame(folds, style="Card.TFrame", padding=1)
+    log = tk.Text(logf, wrap="word", height=14, bg=INPUT, fg="#c9d1d9", insertbackground=FG, relief="flat",
+                  borderwidth=0, highlightthickness=0, padx=10, pady=8, selectbackground=ACCENT,
                   font=("Consolas" if IS_WIN else "monospace", 9))
     sb = ttk.Scrollbar(logf, command=log.yview)
     log.configure(yscrollcommand=sb.set, state="disabled")
@@ -1448,7 +1484,7 @@ def run_gui():
         on = not panel.winfo_manager() if force is None else force
         for key, (other, button, closed_label, open_label) in panels.items():
             if on and key == which:
-                other.pack(fill="both" if key == "details" else "x", expand=(key == "details"))
+                other.pack(fill="both" if key == "details" else "x", expand=(key == "details"), pady=(0, 10))
                 button.configure(text=open_label)
             else:
                 other.pack_forget()
@@ -1467,9 +1503,9 @@ def run_gui():
         log.configure(state="disabled")
 
     def show_banner(ok, text, folder="", recovery=None):
-        banner.configure(text=text, bg="#163329" if ok else "#3b232c", fg=GOOD if ok else BAD)
-        banner.pack(fill="x", pady=(3, 0), before=go)
-        brow.pack(fill="x", pady=(3, 3), before=go)
+        banner.configure(text=text, bg="#12261a" if ok else "#2d1418", fg=GOOD if ok else BAD)
+        banner.pack(fill="x", pady=(0, 6), before=go)
+        brow.pack(fill="x", pady=(0, 8), before=go)
         if folder:
             open_btn.configure(command=lambda: open_folder(folder))
             open_btn.pack(side="left", padx=(6, 0))
