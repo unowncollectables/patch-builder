@@ -1094,16 +1094,19 @@ def run_gui():
     activity = tk.StringVar(value="")
 
     # Modern flat dark theme: page background, raised cards, one accent colour.
-    BG, CARD, FG = "#0d0f14", "#151821", "#eef0f6"
-    SIDE, HOVER_SIDE, TILE = "#090b0f", "#12151c", "#1b1f2a"   # sidebar / sidebar hover / game tiles
-    PANEL, INPUT, HOVER = "#232836", "#0b0d12", "#2e3445"      # buttons / text boxes / hover
-    GOOD, BAD, MUTED = "#4ade80", "#fb7185", "#8a93a6"
-    BORDER, ACCENT, ACCENT_HOVER = "#262b38", "#6366f1", "#4f46e5"
-    ACCENT_SOFT, BORDER_SOFT = "#a5b4fc", "#4b5263"
+    # Pokedex look: warm charcoal body, one solid Pokedex red, cream text. No gradients.
+    BG, CARD, FG = "#161412", "#1e1b18", "#f3eee6"
+    SIDE, HOVER_SIDE, TILE = "#110f0e", "#1d1a17", "#272320"   # sidebar / sidebar hover / game tiles
+    PANEL, INPUT, HOVER = "#302b27", "#0f0d0c", "#3d3732"      # buttons / text boxes / hover
+    GOOD, BAD, MUTED = "#86d993", "#ff8a7a", "#a39a8f"
+    BORDER, ACCENT, ACCENT_HOVER = "#332e2a", "#d6362b", "#bb2b21"
+    ACCENT_SOFT, BORDER_SOFT, ACCENT_DEEP = "#ff9b8c", "#5e564e", "#8e1f18"
+    LID, LID_DARK = "#c9302a", "#8e1f18"
     ON_ACCENT = "#ffffff"
     base_font = "Segoe UI" if IS_WIN else "TkDefaultFont"
     big = (base_font, 10)
-    head = ("Segoe UI Semibold" if IS_WIN else base_font, 18, "bold")
+    title_font = "Bahnschrift" if IS_WIN else base_font     # Windows' DIN-style face: reads like a device label
+    head = (title_font, 19, "bold")
     style = ttk.Style()
     try:
         style.theme_use("clam")
@@ -1162,7 +1165,7 @@ def run_gui():
                     lightcolor=PANEL, darkcolor=PANEL, gripcount=0, arrowsize=12)
     style.map("Vertical.TScrollbar", background=[("active", HOVER)])
     style.configure("TSeparator", background=BORDER)
-    style.configure("Step.TLabel", font=(base_font, 12, "bold"))
+    style.configure("Step.TLabel", font=(title_font, 12, "bold"))
     style.configure("Version.TLabel", background=PANEL, foreground=MUTED, font=(base_font, 9), padding=(8, 2))
     style.configure("Tile.TFrame", background=TILE)
     style.configure("Tile.TLabel", background=TILE)
@@ -1170,11 +1173,11 @@ def run_gui():
                     darkcolor=TILE, padding=(6, 4))
     style.map("TileGhost.TButton", background=[("active", PANEL)], foreground=[("active", BAD), ("disabled", BORDER)],
               bordercolor=[("active", PANEL)], lightcolor=[("active", PANEL)], darkcolor=[("active", PANEL)])
-    style.configure("Soft.TButton", background="#1e1b4b", foreground=ACCENT_SOFT, bordercolor="#1e1b4b",
-                    lightcolor="#1e1b4b", darkcolor="#1e1b4b", padding=(14, 6), font=(base_font, 10, "bold"))
-    style.map("Soft.TButton", background=[("active", "#312e81"), ("disabled", CARD)],
-              foreground=[("active", "#ffffff"), ("disabled", MUTED)], bordercolor=[("active", "#312e81")],
-              lightcolor=[("active", "#312e81")], darkcolor=[("active", "#312e81")])
+    style.configure("Soft.TButton", background="#3a1c18", foreground=ACCENT_SOFT, bordercolor="#3a1c18",
+                    lightcolor="#3a1c18", darkcolor="#3a1c18", padding=(14, 6), font=(base_font, 10, "bold"))
+    style.map("Soft.TButton", background=[("active", "#4d241f"), ("disabled", CARD)],
+              foreground=[("active", "#ffffff"), ("disabled", MUTED)], bordercolor=[("active", "#4d241f")],
+              lightcolor=[("active", "#4d241f")], darkcolor=[("active", "#4d241f")])
 
     def card(parent, title, note=None):
         """A raised panel with a heading: one per step, so the window reads top to bottom."""
@@ -1193,24 +1196,6 @@ def run_gui():
                x1, y2, x1, y2 - r, x1, y1 + r, x1, y1)
         return cv.create_polygon(pts, smooth=True, **kw)
 
-    def mix(a, b, t):
-        a, b = bytes.fromhex(a[1:]), bytes.fromhex(b[1:])
-        return "#" + "".join("%02x" % int(a[i] + (b[i] - a[i]) * t) for i in range(3))
-
-    def gradient(cv, w, h, stops, r=0, tag="grad"):
-        """Left-to-right gradient through `stops`, with rounded ends when r > 0."""
-        cv.delete(tag)
-        n = len(stops) - 1
-        for x in range(max(w, 1)):
-            t = x / max(w - 1, 1) * n
-            i = min(int(t), n - 1)
-            dy = 0
-            if r:
-                cx = r if x < r else (w - 1 - r if x > w - 1 - r else None)
-                if cx is not None:
-                    dy = r - (max(r * r - (x - cx) ** 2, 0)) ** 0.5
-            cv.create_line(x, dy, x, h - dy, fill=mix(stops[i], stops[i + 1], t - i), tags=tag)
-
     def pokeball(cv, cx, cy, rad, line, top="", bottom="", width=3, tag="ball"):
         if top:
             cv.create_arc(cx - rad, cy - rad, cx + rad, cy + rad, start=0, extent=180, fill=top, outline="", tags=tag)
@@ -1222,44 +1207,46 @@ def run_gui():
         cv.create_oval(cx - k, cy - k, cx + k, cy + k, outline=line, width=width, fill=bottom or "", tags=tag)
 
     class PillButton(tk.Canvas):
-        """Rounded button. Knows text=, state= and command= like a ttk button."""
-        def __init__(self, parent, text="", command=None, height=48, stops=(ACCENT, "#8b5cf6", "#d946ef"),
-                     font=None, bg=CARD):
-            self._text, self._cmd, self._state, self._hover = text, command, "normal", False
-            self._stops, self._font, self._h = stops, font or (base_font, 12, "bold"), height
+        """The big red button: solid face over a darker lip, sinks when pressed. Knows text=, state=, command=."""
+        def __init__(self, parent, text="", command=None, height=50, font=None, bg=CARD):
+            self._text, self._cmd, self._state, self._hover, self._down = text, command, "normal", False, False
+            self._font, self._h = font or (title_font, 13, "bold"), height
             tk.Canvas.__init__(self, parent, height=height, bg=bg, highlightthickness=0, borderwidth=0, cursor="hand2")
             self.bind("<Configure>", lambda e: self.draw())
-            self.bind("<Enter>", lambda e: self._set_hover(True))
-            self.bind("<Leave>", lambda e: self._set_hover(False))
+            self.bind("<Enter>", lambda e: self._set(hover=True))
+            self.bind("<Leave>", lambda e: self._set(hover=False, down=False))
+            self.bind("<ButtonPress-1>", lambda e: self._set(down=True))
             self.bind("<ButtonRelease-1>", self._click)
 
-        def _set_hover(self, on):
-            self._hover = on
+        def _set(self, hover=None, down=None):
+            if hover is not None:
+                self._hover = hover
+            if down is not None:
+                self._down = down
             self.draw()
 
         def _click(self, e):
-            if self._state != "disabled" and self._cmd and 0 <= e.x <= self.winfo_width() and 0 <= e.y <= self._h:
+            was = self._down
+            self._set(down=False)
+            if was and self._state != "disabled" and self._cmd and 0 <= e.x <= self.winfo_width() and 0 <= e.y <= self._h:
                 self._cmd()
 
         def draw(self):
             w, h = self.winfo_width(), self._h
-            key = (w, self._text, self._state, self._hover)
+            off = self._state != "disabled"
+            key = (w, self._text, self._state, self._hover, self._down)
             if w < 4 or key == getattr(self, "_drawn", None):    # the label is re-set often; skip identical redraws
                 return
             self._drawn = key
             self.delete("all")
-            if self._state == "disabled":
-                rounded(self, 0, 0, w - 1, h - 1, 14, fill=PANEL, outline=PANEL)
-                fg = MUTED
-            else:
-                stops = [mix(c, "#ffffff", 0.12) for c in self._stops] if self._hover else self._stops
-                gradient(self, w, h, stops, r=12)
-                fg = ON_ACCENT
-            self.create_text(w // 2, h // 2, text=self._text, fill=fg, font=self._font)
-            self.configure_cursor()
-
-        def configure_cursor(self):
-            tk.Canvas.configure(self, cursor="hand2" if self._state != "disabled" else "arrow")
+            lip = 4
+            sink = lip - 1 if (self._down and off) else 0
+            face = (ACCENT_HOVER if self._hover else ACCENT) if off else PANEL
+            rounded(self, 0, lip, w - 1, h - 1, 9, fill=ACCENT_DEEP if off else BORDER, outline="")
+            rounded(self, 0, sink, w - 1, h - 1 - lip + sink, 9, fill=face, outline="")
+            self.create_text(w // 2, (h - lip) // 2 + sink, text=self._text, fill="#ffffff" if off else MUTED,
+                             font=self._font)
+            tk.Canvas.configure(self, cursor="hand2" if off else "arrow")
 
         def configure(self, cnf=None, **kw):
             for k in ("text", "state", "command"):
@@ -1328,6 +1315,27 @@ def run_gui():
         config = configure
 
     # ---- layout: sidebar on the left, pages on the right, action bar pinned at the bottom ---------------
+    lid = tk.Canvas(root, height=78, bg=BG, highlightthickness=0, borderwidth=0)
+    lid.pack(side="top", fill="x")
+
+    def draw_lid(e=None):
+        """Pokedex top half: red lid with the big blue lens and three lights, stepping down on the right."""
+        w = lid.winfo_width()
+        lid.delete("all")
+        step = 300
+        shape = (0, 0, w, 0, w, 52, step + 34, 52, step, 72, 0, 72)
+        lid.create_polygon(shape, fill=LID, outline="")
+        lid.create_line(0, 72, step, 72, step + 34, 52, w, 52, fill="#0c0a09", width=4)
+        lid.create_line(0, 69, step - 2, 69, fill=LID_DARK, width=2)
+        lid.create_oval(14, 9, 66, 61, fill="#f3eee6", outline="#0c0a09", width=2)       # lens ring
+        lid.create_oval(20, 15, 60, 55, fill="#2f8fd8", outline="#0c0a09", width=2)      # lens
+        lid.create_oval(27, 21, 38, 32, fill="#b9e3ff", outline="")                      # glint
+        for i, col in enumerate(("#ff4d3d", "#f6c744", "#5cc46b")):
+            x = 80 + i * 18
+            lid.create_oval(x, 10, x + 11, 21, fill=col, outline="#0c0a09", width=1.5)
+        lid.create_text(80, 44, text="3DS Builder", anchor="w", fill="#fff7ef", font=(title_font, 17, "bold"))
+        lid.create_text(w - 18, 26, text="v" + VERSION, anchor="e", fill="#ffd9d2", font=(base_font, 9))
+    lid.bind("<Configure>", draw_lid)
     sidebar = tk.Frame(root, bg=SIDE, width=196)
     sidebar.pack(side="left", fill="y")
     sidebar.pack_propagate(False)
@@ -1362,11 +1370,7 @@ def run_gui():
     root.bind_all("<Button-5>", on_wheel)
 
     # sidebar: logo + navigation
-    logo = tk.Canvas(sidebar, width=196, height=92, bg=SIDE, highlightthickness=0)
-    logo.pack(fill="x")
-    pokeball(logo, 38, 46, 17, "#0b0d12", top="#ef4444", bottom="#f8fafc", width=3)
-    logo.create_text(66, 38, text="3DS Builder", anchor="w", fill=FG, font=(base_font, 13, "bold"))
-    logo.create_text(66, 58, text="Pokemon  ·  v" + VERSION, anchor="w", fill=MUTED, font=(base_font, 9))
+    tk.Frame(sidebar, bg=SIDE, height=14).pack(fill="x")
     nav_items = {}
 
     def nav(key, glyph, label):
@@ -1407,20 +1411,9 @@ def run_gui():
     # home page ---------------------------------------------------------------------------------------
     home = ttk.Frame(outer, style="Page.TFrame")
     home.pack(fill="x")
-    hero = tk.Canvas(home, height=112, bg=BG, highlightthickness=0, borderwidth=0)
-    hero.pack(fill="x", pady=(0, 14))
-
-    def draw_hero(e=None):
-        w = hero.winfo_width()
-        hero.delete("all")
-        if w < 10:
-            return
-        gradient(hero, w, 112, ("#312e81", "#5b21b6", "#9d174d"), r=16)
-        pokeball(hero, w - 90, 70, 78, "#a21caf", width=8, tag="mark")
-        hero.create_text(26, 40, text="Build your 3DS games", anchor="w", fill="#ffffff", font=head)
-        hero.create_text(27, 74, text="Add your game files, plug in your SD card, press Build.", anchor="w",
-                         fill="#e9d5ff", font=(base_font, 10))
-    hero.bind("<Configure>", draw_hero)
+    ttk.Label(home, text="Build", font=head, style="Page.TLabel").pack(anchor="w")
+    ttk.Label(home, text="Add your game files, plug in your SD card, press the red button.", foreground=MUTED,
+              style="Page.TLabel").pack(anchor="w", pady=(0, 14))
 
     checks = {}
     boxes = {}
@@ -1517,11 +1510,11 @@ def run_gui():
         boxes[key] = box
         badge = tk.Canvas(box, width=42, height=42, bg=TILE, highlightthickness=0)
         badge.pack(side="left", padx=(0, 12))
-        rounded(badge, 0, 0, 41, 41, 12, fill=color, outline=color)
+        rounded(badge, 0, 0, 41, 41, 7, fill=color, outline=color)
         badge.create_text(21, 21, text=short, fill=ink, font=(base_font, 11, "bold"))
         body = ttk.Frame(box, style="Tile.TFrame")
         body.pack(side="left", fill="x", expand=True)
-        ttk.Label(body, text=GAMES[key]["name"], style="Tile.TLabel", font=(base_font, 11, "bold")).pack(anchor="w")
+        ttk.Label(body, text=GAMES[key]["name"], style="Tile.TLabel", font=(title_font, 12, "bold")).pack(anchor="w")
         name = ttk.Label(body, text="", style="Tile.TLabel", foreground=MUTED, font=(base_font, 9))
         name.pack(anchor="w")
         vars_[key].trace_add("write", lambda *_: name.configure(text=os.path.basename(vars_[key].get().strip().strip('"'))
@@ -1535,12 +1528,12 @@ def run_gui():
         ttk.Button(box, text="Replace", command=lambda: replace_game(key, title)).pack(side="right")
 
     for key, title, short, color, ink in (
-            ("platinum", "Platinum game file (.nds, US Rev 1)", "Pt", "#94a3b8", "#0f172a"),
-            ("soulsilver", "SoulSilver game file (.nds, US)", "SS", "#cbd5e1", "#1e3a8a"),
-            ("heartgold", "HeartGold game file (.nds, US, experimental)", "HG", "#f59e0b", "#451a03"),
-            ("pinball", "Pinball: Ruby & Sapphire game file (.gba, US, experimental)", "PB", "#ef4444", "#ffffff"),
-            ("black2", "Black 2 game file (.nds, US, early port)", "B2", "#27272a", "#38bdf8"),
-            ("white2", "White 2 game file (.nds, US, early port)", "W2", "#f4f4f5", "#be123c")):
+            ("platinum", "Platinum game file (.nds, US Rev 1)", "Pt", "#8d8a93", "#ffffff"),
+            ("soulsilver", "SoulSilver game file (.nds, US)", "SS", "#c3cbd6", "#26405e"),
+            ("heartgold", "HeartGold game file (.nds, US, experimental)", "HG", "#d9a521", "#3b2600"),
+            ("pinball", "Pinball: Ruby & Sapphire game file (.gba, US, experimental)", "PB", "#3d6fb6", "#ffffff"),
+            ("black2", "Black 2 game file (.nds, US, early port)", "B2", "#0c0a09", "#5fb3e8"),
+            ("white2", "White 2 game file (.nds, US, early port)", "W2", "#efe9df", "#b3261e")):
         tile(key, title, short, color, ink)
 
     choose_btn = ttk.Button(games_card, text="+  Add game files", style="Soft.TButton", command=choose_games)
