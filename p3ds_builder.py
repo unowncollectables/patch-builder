@@ -1357,9 +1357,9 @@ def run_gui():
         lid.create_polygon(0, 0, w, 0, w, 56, step + 28, 56, step, 80, 0, 80, fill=LID, outline="")
         lid.create_line(0, 80, step, 80, step + 28, 56, w + 2, 56, fill=ink, width=3)
         lid.create_oval(18, 12, 74, 68, fill="#f3eee6", outline=ink, width=3)      # lens ring
-        lid.create_oval(26, 20, 66, 60, fill="#2b79b8", outline=ink, width=2)      # lens
+        lid.create_oval(26, 20, 66, 60, fill="#2f8fd8", outline=ink, width=2)      # lens
         lid.create_oval(33, 26, 45, 38, fill="#bfe6ff", outline="")                # glint
-        for i, col in enumerate(("#e0574b", "#e3b84a", "#5fb36b")):
+        for i, col in enumerate(("#ff4d3d", "#f6c744", "#5cc46b")):
             x = 92 + i * 20
             lid.create_oval(x, 14, x + 11, 25, fill=col, outline=ink, width=2)
         lid.create_text(91, 50, text="3DS Builder", anchor="w", fill="#f6ece2", font=(title_font, 18, "bold"))
