@@ -294,9 +294,26 @@ step_build() {
   ok "built $(stat -c %s "$OUT3DSX") bytes  SHA1 $(sha1sum "$OUT3DSX" | cut -c1-12)"
 }
 
+# Read the Settings build stamp from the linked game. Current ports
+# get their number from Make, and the header only supplies fallback 0.
+# Older ports put the number at the end of the same stamp.
+elf_build_number() {
+  LC_ALL=C "$DKP/devkitARM/bin/arm-none-eabi-strings" -a "$1" | awk '
+    /^Build [0-9]+ \(([[:xdigit:]]+|unknown)\) \| / { print $2 }
+    /^Build ([[:xdigit:]]+|unknown) \| .* \(build [0-9]+\)$/ { sub(/\)$/, "", $NF); print $NF }
+  ' | sort -u
+}
+
 step_cia() {
   [ -f "$OUTELF" ] || { die "nothing built yet - run the 'build' step first"; return 1; }
   [ -f "$ROOT/n3ds/cia/$RSF" ] || { die "missing $ROOT/n3ds/cia/$RSF"; return 1; }
+  local build_number
+  if ! build_number=$(elf_build_number "$OUTELF") ||
+     ! [[ "$build_number" =~ ^[1-9][0-9]{0,4}$ ]] || (( build_number > 65535 )); then
+    die "missing or invalid build number in the linked $TITLE game"
+    hint "Build $TITLE again before making a HOME Menu installer, or uncheck the installer to use the Homebrew Launcher version."
+    return 1
+  fi
   bash "$HERE/build_cia_tools.sh" "$CIA_TOOLS" || {
     die "could not build makerom and bannertool"
     hint "The HOME Menu tools could not be built. Uncheck the HOME Menu installer to build the Homebrew Launcher version."
@@ -316,13 +333,6 @@ step_cia() {
     return 1
   }
   # The port's RSF already requests 804 MHz, L2, and core 2. No ROM is packed into the CIA; data stays on the SD card.
-  local build_number
-  build_number=$(awk '$1 == "#define" && $2 == "PBW2_BUILD_NUMBER" { print $3 }' "$ROOT/n3ds/build_number.h")
-  if ! [[ "$build_number" =~ ^[1-9][0-9]{0,4}$ ]] || (( build_number > 65535 )); then
-    die "missing or invalid game build number"
-    hint "Update your Black 2 / White 2 project and try again."
-    return 1
-  fi
   "$makerom" -f cia -ver "$build_number" -o "$OUTCIA" -elf "$OUTELF" -rsf "$ROOT/n3ds/cia/$RSF" \
     -icon "$art/icon.smdh" -banner "$art/banner.bnr" -target t -exefslogo || {
     die "making the .cia failed (error above)"
