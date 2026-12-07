@@ -37,6 +37,15 @@ The **Build** button also checks for updates to the game projects. Use **Advance
 ## Troubleshooting
 
 - **Compiler runs out of memory.** Check **Use less memory (slower)** under **Build options**, then press Build again.
+- **SoulSilver stops around 50% with `cc1: Killed`.** Windows is giving Linux (WSL) too little memory for one very large file, and **Use less memory** cannot fix that. Press Win+R, type `%UserProfile%`, and create a file named `.wslconfig` there (no `.txt`) containing:
+
+  ```
+  [wsl2]
+  memory=12GB
+  swap=16GB
+  ```
+
+  Then open PowerShell, run `wsl --shutdown`, and press Build again. If your PC has 8 GB of RAM or less, use `memory=6GB` and `swap=20GB` (slower, needs free disk space).
 - **Build tools fail to install.** Open **Troubleshooting → Check setup** or choose **Repair tools**. The builder downloads its verified devkitPro tools automatically.
 - **Windows can’t start WSL.** Follow the builder’s one-time setup prompts. If it still reports that virtualization is off, enable Intel VT-x or AMD SVM in your PC’s BIOS or UEFI and restart.
 - **Setup says `Cannot open: Function not implemented`.** Ubuntu is running as old WSL 1. Open PowerShell and run `wsl --update`, then `wsl --set-version Ubuntu 2` (run Windows Update first if that fails), then press Build again.
