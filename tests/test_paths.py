@@ -70,6 +70,7 @@ class LowMemory(unittest.TestCase):
         msg = b.explain("gcc: fatal error: Killed signal terminated program cc1",
                         "A generic build error", "full")
         self.assertIn("Use less memory (slower)", msg)
+        self.assertIn(".wslconfig", msg)
 
 
 class HeartGoldReady(unittest.TestCase):

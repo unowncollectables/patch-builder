@@ -209,6 +209,13 @@ step_build() {
   fix_line_endings
   g=$(free_gb "$ROOT"); [ -n "$g" ] && [ "$g" -lt 4 ] && { die "only ${g} GB free"; hint "The disk is almost full (${g} GB free). Free up about 8 GB and press the button again."; return 1; }
   build_env; cd "$ROOT" || return 1
+  # One generated file (overworld_native.c, over a million lines) is compiled by a single gcc that needs about 8-10 GB.
+  # "Use less memory" cannot help with that; only more RAM or swap for WSL can. Warn before the long wait.
+  local ramgb; ramgb=$(awk '/^(MemTotal|SwapTotal)/ {t+=$2} END {printf "%d", t/1048576}' /proc/meminfo 2>/dev/null)
+  if [ -n "$ramgb" ] && [ "$ramgb" -lt 12 ]; then
+    say "  [warn]    only ${ramgb} GB of memory+swap is available to the Linux side; the biggest game file needs about 12 GB"
+    hint "This build needs about 12 GB of memory (RAM plus swap) for one huge file. If it stops at about 50% with 'Killed', create the file C:\\Users\\<you>\\.wslconfig containing  [wsl2]  memory=12GB  swap=16GB  then run  wsl --shutdown  in PowerShell and press Build again."
+  fi
   say "Compiling SoulSilver. The first time this takes a long time (it downloads the decompilation); later builds are quick."
   say "Project version: $(git -C "$ROOT" log -1 --format='commit %h (%cs): %s' 2>/dev/null)"
   local bl; bl=$(bash scripts/bootstrap.sh 2>&1); local brc=$?   # applies new pspoke-patches now, so sync_staged sees them

@@ -938,7 +938,8 @@ def project_report(path, game="platinum"):
 def explain(log_text, script_hint, failed_step):
     """One plain-English sentence for the result banner."""
     if MEMORY_RE.search(log_text):
-        return "The compiler may have run out of memory. Check Use less memory (slower) under Build options and retry."
+        return ("The compiler ran out of memory. Use less memory (slower) helps a little, but the biggest game file needs about 12 GB: "
+                "give WSL more with a .wslconfig file (memory=12GB, swap=16GB), run 'wsl --shutdown' in PowerShell, then retry.")
     if script_hint:
         return script_hint
     for pat, msg in HINTS:
