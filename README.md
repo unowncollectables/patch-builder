@@ -48,6 +48,7 @@ The **Build** button also checks for updates to the game projects. Use **Advance
   Then open PowerShell, run `wsl --shutdown`, and press Build again. If your PC has 8 GB of RAM or less, use `memory=6GB` and `swap=20GB` (slower, needs free disk space).
 - **Build tools fail to install.** Open **Troubleshooting → Check setup** or choose **Repair tools**. The builder downloads its verified devkitPro tools automatically.
 - **Windows can’t start WSL.** Follow the builder’s one-time setup prompts. If it still reports that virtualization is off, enable Intel VT-x or AMD SVM in your PC’s BIOS or UEFI and restart.
+- **WSL setup fails with `Invalid distribution name: 'Ubuntu-24.04'`.** Your WSL is too old to know that name. Open PowerShell as administrator and run `wsl --update`, then `wsl --install -d Ubuntu`, then restart the PC and press Build again.
 - **Setup says `Cannot open: Function not implemented`.** Ubuntu is running as old WSL 1. Open PowerShell and run `wsl --update`, then `wsl --set-version Ubuntu 2` (run Windows Update first if that fails), then press Build again.
 - **The game file is rejected.** Read the message beneath the file. Use a clean US dump of the selected game, and make sure Platinum is untrimmed Rev 1.
 - **The SD card is missing or write-protected.** Reinsert it and check the lock switch. You can clear the SD card field and save the build to your PC.

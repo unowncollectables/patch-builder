@@ -8,7 +8,7 @@ game(s) and copies them to the card (optionally also a HOME Menu .cia). Everythi
 On Windows it runs the build inside WSL2 (wsl.exe); on Linux it runs bash directly.
 Package as an .exe with build_exe.bat (PyInstaller). Standard library only.
 """
-import hashlib, json, os, re, string, subprocess, sys, threading, queue, time, urllib.request, webbrowser
+import base64, hashlib, json, os, re, string, subprocess, sys, threading, queue, time, urllib.request, webbrowser
 
 VERSION = "1.6.2"   # bump before tagging a release; compared with the newest GitHub release
 RELEASES_API = "https://api.github.com/repos/unowncollectables/patch-builder/releases/latest"
@@ -502,13 +502,18 @@ def sudo_ok():
 
 
 def install_wsl():
-    """Windows: start 'wsl --install -d Ubuntu-24.04' elevated (UAC prompt). Nothing is left to run at boot.
-    Ubuntu 24.04 because the animated 3D HOME Menu banner needs Python 3.12. Returns (ok, error text)."""
+    """Windows: one elevated PowerShell (one UAC prompt) runs 'wsl --update' (failure ignored), then
+    'wsl --install -d Ubuntu-24.04', falling back to 'wsl --install -d Ubuntu' when an older WSL does not know the
+    24.04 name ("Invalid distribution name", issue #82). Nothing is left to run at boot.
+    Ubuntu 24.04 preferred because the animated 3D HOME Menu banner needs Python 3.12. Returns (ok, error text)."""
     try:
         # -Wait -PassThru: only report success if the elevated installer really ran and finished (a declined
         # permission box or a failed install gives a non-zero code); the installer gets its own visible console window.
+        inner = ("wsl --update; wsl --install -d Ubuntu-24.04; "
+                 "if ($LASTEXITCODE -ne 0) { wsl --install -d Ubuntu }; exit $LASTEXITCODE")
+        enc = base64.b64encode(inner.encode("utf-16-le")).decode("ascii")
         r = subprocess.run(["powershell", "-NoProfile", "-Command",
-                            "try { $p = Start-Process wsl -ArgumentList '--install','-d','Ubuntu-24.04' -Verb RunAs "
+                            "try { $p = Start-Process powershell -ArgumentList '-NoProfile','-EncodedCommand','%s' -Verb RunAs " % enc +
                             "-WindowStyle Normal -Wait -PassThru; exit $p.ExitCode } catch { Write-Output $_.Exception.Message; exit 99 }"],
                            capture_output=True, creationflags=NO_WINDOW, timeout=3600)
         if r.returncode != 0:
@@ -2248,11 +2253,11 @@ def run_gui():
                                    (wsl_probe_text()[:300] or "(nothing)") +
                                    "\n\nTry, in this order:\n"
                                    "1. Restart the PC once.\n"
-                                   "2. Open **Ubuntu 24.04** from the Start menu once. If it asks for a user name and password, "
+                                   "2. Open **Ubuntu** (or Ubuntu 24.04) from the Start menu once. If it asks for a user name and password, "
                                    "type anything, then close it.\n"
                                    "3. Press Build again.\n\n"
                                    "Still stuck? Troubleshooting > Check setup shows a plain report. To run the installer yourself: "
-                                   "PowerShell (admin) > wsl --install -d Ubuntu-24.04")
+                                   "PowerShell (admin) > wsl --update, then wsl --install -d Ubuntu, then restart")
             return
         if w != "ok" and tries >= 1 and not restarted_since_install():
             messagebox.showinfo("Restart the computer", "The first part of the WSL setup is done, but Windows needs a restart "
@@ -2410,7 +2415,7 @@ def run_gui():
                     else:
                         status.set("")
                         messagebox.showerror("One-time setup", "The installer did not finish: %s\n\nYou can do it by hand: open "
-                                             "PowerShell as administrator (right-click Start), run:\n    wsl --install -d Ubuntu-24.04\n"
+                                             "PowerShell as administrator (right-click Start), run:\n    wsl --update\n    wsl --install -d Ubuntu\n"
                                              "then restart the computer and open this builder again." % b[0])
                 elif kind == "wslfix":
                     set_busy(False)
