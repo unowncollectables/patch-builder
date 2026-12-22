@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="240" viewBox="0 0 1200 240" role="img" aria-labelledby="title desc">
+  <title id="title">Pokémon 3DS Builder</title>
+  <desc id="desc">A dark banner with a brick-red band and the words Pokémon 3DS Builder.</desc>
+  <rect width="1200" height="240" fill="#161412"/>
+  <rect width="1200" height="8" fill="#8f3129"/>
+  <polygon points="0,8 340,8 392,78 0,78" fill="#8f3129"/>
+  <rect y="232" width="1200" height="8" fill="#8f3129"/>
+  <rect x="72" y="118" width="56" height="6" fill="#e8a79c"/>
+  <text x="600" y="124" text-anchor="middle" fill="#f3eee6" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="52" font-weight="700">Pokémon 3DS Builder</text>
+  <text x="600" y="168" text-anchor="middle" fill="#a39a8f" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="18">Platinum · SoulSilver · HeartGold · Pinball · Black 2 · White 2</text>
+  <text x="1128" y="48" text-anchor="end" fill="#e9c4bd" font-family="Segoe UI, DejaVu Sans, sans-serif" font-size="16" font-weight="700">v1.6.3</text>
+</svg>
