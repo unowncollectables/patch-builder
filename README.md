@@ -15,7 +15,7 @@
   &nbsp;
   <a href="LICENSE"><img alt="License: GPL v3" src="https://img.shields.io/badge/license_GPL_v3-4e679c?style=flat-square"></a>
   &nbsp;
-  <a href="https://discord.gg/wMVpZcK7X"><img alt="Discord: Unown Collectables" src="https://img.shields.io/badge/Discord-Unown_Collectables-5865f2?style=flat-square"></a>
+  <a href="https://discord.gg/VbCzqKkJcU"><img alt="Discord: Unown Collectables" src="https://img.shields.io/badge/Discord-Unown_Collectables-5865f2?style=flat-square"></a>
 </p>
 
 <p align="center">
@@ -31,7 +31,7 @@
   &nbsp;·&nbsp;
   <a href="#troubleshooting"><strong>Troubleshooting</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://discord.gg/wMVpZcK7X"><strong>Discord</strong></a>
+  <a href="https://discord.gg/VbCzqKkJcU"><strong>Discord</strong></a>
 </p>
 
 <p align="center">
@@ -302,7 +302,7 @@ If a build fails, start with **Troubleshooting → Check setup**.
 - **The SD card is missing or write-protected.** Reinsert it and check the lock switch. You can clear the SD card field and save the build on the PC.
 - **The same step keeps failing.** **Troubleshooting → Reset build cache…** clears temporary build files. The next build takes longer. Your save is not part of that cache.
 - **Old builds are filling the disk.** **Troubleshooting → Delete old builds…** shows the list first. Saves, save backups, your dumps, settings, and the build cache stay.
-- **You still need help.** Click **Copy details for help** and paste the log into an issue, or bring it to [Discord](https://discord.gg/wMVpZcK7X). Include the builder version (it is on the red bar) and the game you were building. Share the log only: no ROM, no save, no BIOS, no keys. The same text is saved as `p3ds_builder_last_log.txt` in your output folder. [Open a GitHub issue](https://github.com/unowncollectables/patch-builder/issues).
+- **You still need help.** Click **Copy details for help** and paste the log into an issue, or bring it to [Discord](https://discord.gg/VbCzqKkJcU). Include the builder version (it is on the red bar) and the game you were building. Share the log only: no ROM, no save, no BIOS, no keys. The same text is saved as `p3ds_builder_last_log.txt` in your output folder. [Open a GitHub issue](https://github.com/unowncollectables/patch-builder/issues).
 
 </details>
 
@@ -317,7 +317,7 @@ The builder is the front door. Each game is its own project, and the red button 
 | Black 2 and White 2 | [Pokemon-Black2-White2-New3ds](https://github.com/unowncollectables/Pokemon-Black2-White2-New3ds) |
 | Pinball: Ruby &amp; Sapphire | [Pokemon-Pinball-New3ds](https://github.com/unowncollectables/Pokemon-Pinball-New3ds) |
 
-Questions and bug reports also land in [Unown Collectables on Discord](https://discord.gg/wMVpZcK7X). Paste logs as text. No ROMs, dumps, BIOS files, keys, or saves.
+Questions and bug reports also land in [Unown Collectables on Discord](https://discord.gg/VbCzqKkJcU). Paste logs as text. No ROMs, dumps, BIOS files, keys, or saves.
 
 ## Credits
 
